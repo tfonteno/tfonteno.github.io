@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>A quiet door</title>
+<style>
+  body { font-family: Georgia, 'Times New Roman', serif; margin: 0; background: #faf8f4; color: #222; }
+  main { margin: 0 auto; padding: 4rem 2rem 3rem; max-width: 32rem; text-align: center; }
+  h1 { font-size: 1.6rem; font-weight: normal; margin: 0 0 2rem; }
+  p { font-size: 1.15rem; line-height: 1.7; margin: 0 0 1.5rem; }
+  .riddle { font-style: italic; }
+  input { font-family: inherit; font-size: 1.05rem; padding: 0.5rem 0.8rem; border: 1px solid #b9c6da; border-radius: 4px; background: #fff; color: #222; text-align: center; }
+  button { font-family: inherit; font-size: 1.05rem; padding: 0.5rem 1.2rem; margin-left: 0.5rem; border: 1px solid #34558b; border-radius: 4px; background: none; color: #34558b; cursor: pointer; }
+  button:hover { background: #34558b; color: #faf8f4; }
+  #verdict { min-height: 3.5rem; }
+  a { color: #34558b; text-decoration: none; border-bottom: 1px solid #b9c6da; }
+</style>
+</head>
+<body>
+<main>
+  <h1>You found the quiet door.</h1>
+  <p class="riddle">
+    I am driven, yet I never ride.<br>
+    I hold up forts, yet I hide.<br>
+    The commissioners cut me from the plan &mdash;<br>
+    John wrote back like only John can.<br>
+    What am I?
+  </p>
+  <p>
+    <input id="guess" type="text" placeholder="one word" autocomplete="off" aria-label="Your answer">
+    <button id="try">Try</button>
+  </p>
+  <p id="verdict"></p>
+  <p><a href="../">Back to the surface</a></p>
+</main>
+<script>
+  var verdict = document.getElementById('verdict');
+  var guess = document.getElementById('guess');
+  function check() {
+    var g = guess.value.trim().toLowerCase();
+    if (g === 'pile' || g === 'piles' || g === 'pile foundation' || g === 'pile foundations' || g === 'foundation piles') {
+      verdict.innerHTML = 'Correct. Purpose, built into the piles. &#129680;<br><span style="font-size:0.95rem;color:#555">No prize, no mailing list. Just the satisfaction of a thing done right, once, in one layer.</span>';
+    } else if (g === '') {
+      verdict.textContent = 'The estimate requires an answer.';
+    } else {
+      verdict.textContent = 'As you abridge your expenses, so must I my estimate. Try again.';
+    }
+  }
+  document.getElementById('try').addEventListener('click', check);
+  guess.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(); });
+</script>
+</body>
+</html>
