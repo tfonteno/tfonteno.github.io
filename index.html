@@ -5,19 +5,41 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Taylor Fontenot</title>
 <style>
-  body { font-family: Georgia, 'Times New Roman', serif; margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #faf8f4; color: #222; }
-  main { text-align: center; padding: 2rem; max-width: 36rem; }
-  h1 { font-size: 2.75rem; margin: 0 0 1rem; font-weight: normal; letter-spacing: 0.01em; }
+  body { font-family: Georgia, 'Times New Roman', serif; margin: 0; background: #faf8f4; color: #222; }
+  main { margin: 0 auto; padding: 4rem 2rem 3rem; max-width: 36rem; }
+  h1 { font-size: 2.75rem; margin: 0 0 1rem; font-weight: normal; letter-spacing: 0.01em; text-align: center; }
   p { font-size: 1.125rem; line-height: 1.6; margin: 0 0 1.5rem; }
+  .intro, .links { text-align: center; }
   a { color: #34558b; text-decoration: none; border-bottom: 1px solid #b9c6da; }
   a:hover { border-bottom-color: #34558b; }
   .links a { margin: 0 0.75rem; }
+  blockquote { margin: 2.5rem 0; padding: 0 0 0 1.25rem; border-left: 3px solid #b9c6da; }
+  blockquote p { font-size: 1.35rem; font-style: italic; margin: 0 0 0.75rem; }
+  blockquote cite { font-size: 0.95rem; color: #555; font-style: normal; }
+  h2 { font-size: 1.4rem; font-weight: normal; margin: 3rem 0 1rem; }
+  .notes p { font-size: 1rem; }
+  .download { text-align: center; margin: 2rem 0; }
+  .download a { display: inline-block; padding: 0.6rem 1.4rem; border: 1px solid #34558b; border-radius: 4px; }
 </style>
 </head>
 <body>
 <main>
   <h1>Taylor Fontenot</h1>
-  <p>Mechanical engineer in Houston who likes building things that last. Drummer, husband, dad. This page is a placeholder while the real site takes shape.</p>
+  <p class="intro">Mechanical engineer in Houston who likes building things that last. Drummer, husband, dad.</p>
+
+  <blockquote>
+    <p>&ldquo;As you abridge your expenses, so must I my estimate. If your grant is contracted, so must be your works.&rdquo;</p>
+    <cite>&mdash; Capt. John Montresor, <a href="https://archive.org/details/montresorjourna00montgoog"><em>The Montresor Journals</em></a>, April 23, 1771, after Pennsylvania&rsquo;s commissioners pared down his &pound;40,000 estimate for a fort on Mud Island and rejected the pile foundations.</cite>
+  </blockquote>
+
+  <h2>The Montresor Journals, rebuilt</h2>
+  <div class="notes">
+    <p>John Montresor was a British military engineer in colonial America; his journals, edited by G. D. Scull and published in 1882, are part diary, part ledger &mdash; fort estimates, cannon returns, and hundreds of pages of &pound; s d accounts threaded through the entries. The scan on the <a href="https://archive.org/details/montresorjourna00montgoog">Internet Archive</a> is public domain, but its machine-readable text is rough: tables shatter into fragments and brace-grouped amounts detach from the lines they belong to.</p>
+    <p>So we rebuilt it. First pass: OCR of all 631 pages and a structured EPUB. That wasn&rsquo;t good enough &mdash; the ledger entries were still mangled. Second pass: we scored every page, took the eighty worst, and re-transcribed them by reading each page as a picture, restoring tables as tables and amounts to their lines. Where the printed arithmetic doesn&rsquo;t reconcile, it&rsquo;s flagged, not fudged. A closing appendix, <em>Money in Today&rsquo;s Dollars</em>, converts the colonial sums so the estimates land the way they would have then.</p>
+    <p>Free to take. If you spot an error, that&rsquo;s the most Montresor outcome possible &mdash; write and tell me.</p>
+  </div>
+  <p class="download"><a href="The-Montresor-Journals.epub" download>Download the EPUB (620 KB)</a></p>
+
   <p class="links">
     <a href="mailto:taylor@tfontenot.com">taylor@tfontenot.com</a>
     <a href="https://www.linkedin.com/in/taylor-fontenot">LinkedIn</a>
