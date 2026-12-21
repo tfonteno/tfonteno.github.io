@@ -114,5 +114,17 @@
     </a>
   </p>
 </main>
+<script>
+/* Knocking always rolls a fresh universe for this visit. No cookie, no tracking. */
+(function(){
+  var U=["geocities-1997","ledger-1771","tia-wincc","handbill","plain-1989"];
+  var door=document.querySelector(".office-door");
+  if(!door)return;
+  door.addEventListener("click",function(){
+    var id=U[Math.floor(Math.random()*U.length)];
+    try{sessionStorage.setItem("office-universe",id);}catch(e){}
+  });
+})();
+</script>
 </body>
 </html>

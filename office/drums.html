@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-universe="geocities-1997">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,8 +7,35 @@
 <meta name="description" content="Taylor Fontenot's office: engineer, drummer, tinkerer.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Rye&family=VT323&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Ultra&family=VT323&display=swap" rel="stylesheet">
+<script>
+/* The door rolls once per visit. ?u= wins, then the session, then a roll. */
+(function(){
+  var U=[["geocities-1997","1997 GeoCities"],["ledger-1771","1771 Ledger"],
+         ["tia-wincc","TIA / WinCC"],["handbill","Honky-Tonk Handbill"],
+         ["plain-1989","1989 Plain Text"]];
+  function known(id){return U.some(function(u){return u[0]===id;});}
+  function get(){try{return sessionStorage.getItem("office-universe");}catch(e){return null;}}
+  function set(id){try{sessionStorage.setItem("office-universe",id);}catch(e){}}
+  var q=null;
+  try{q=new URLSearchParams(location.search).get("u");}catch(e){}
+  if(q==="control-booth")q="tia-wincc";
+  var id=known(q)?q:get();
+  if(!known(id))id=U[Math.floor(Math.random()*U.length)][0];
+  set(id);
+  document.documentElement.dataset.universe=id;
+  document.addEventListener("DOMContentLoaded",function(){
+    var el=document.querySelector(".universe-label"); if(!el)return;
+    var label=U.filter(function(u){return u[0]===id;})[0][1];
+    var a=document.createElement("a");
+    a.href=location.pathname+"?u="+id;
+    a.title="Link to this exact office";
+    a.textContent="Universe: "+label;
+    el.appendChild(a); el.hidden=false;
+  });
+})();
+</script>
+<link rel="stylesheet" href="themes.css">
 </head>
 <body>
 <div class="wrap">
@@ -58,6 +85,7 @@
 <span class="badge b5">HAND-CODED<br>INTO A PROMPT</span>
 </div>
 <p class="foot"><a href="../">taylorfontenot.com</a>, the office &middot; programmed by hand with a text editor, directly into an AI prompt &middot; last updated December 2026<br>You are visitor number <span class="counter" aria-label="visitor counter, decorative"><i>0</i><i>0</i><i>0</i><i>0</i><i>0</i><i>1</i></span> <small>(the counter is decorative; everyone is visitor number one here)</small></p>
+<p class="universe-label" hidden></p>
 </div>
 </body>
 </html>
