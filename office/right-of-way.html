@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Right of Way — the card game, playable</title>
+<meta name="description" content="Right of Way: a December 2026 teaching card game about who goes first at a four-way stop. Play it against the computer, walk ten stops from the first hole in the idea to the last rule, and take the rulebook, simulator, and stats home.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#14100d;color:#e8dcc8;font-family:Georgia,'Times New Roman',serif;display:flex;justify-content:center;padding:24px 14px 56px}
+main{width:min(860px,100%)}
+h1{font-size:clamp(28px,6vw,46px);letter-spacing:.14em;text-align:center;margin:.2em 0 0;font-weight:400}
+.sub{text-align:center;font-style:italic;color:#b7a888;margin:.4em 0 1em;line-height:1.6}
+.frame{max-width:680px;margin:0 auto 1.6em;text-align:center;line-height:1.65;color:#d8c9a9;font-size:16px}
+.frame em{color:#f0d9a8}
+.frame p{margin:.7em 0}
+.backlink{text-align:center;margin:0 0 10px;font-size:14px;letter-spacing:.08em}
+.backlink a{color:#c9a86a;text-decoration:none;border-bottom:1px dotted #7a5f38}
+.backlink a:hover{color:#f0d9a8}
+a{color:#c9a86a}
+.panel{background:linear-gradient(180deg,#2b2118,#1e1712);border:1px solid #57452e;border-radius:14px;padding:20px 16px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,170,.12);margin-bottom:28px}
+.panel h2{margin:0 0 14px;text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#b7a888;font-weight:400}
+.note{text-align:center;color:#9a8a6d;font-size:13.5px;font-style:italic;margin:14px 0 0;line-height:1.55}
+.labels{max-width:720px;margin:0 auto 30px;border:1px solid #57452e;border-radius:14px;padding:16px 20px;background:linear-gradient(180deg,#211910,#1a130d);line-height:1.65;color:#d8c9a9;font-size:15px}
+.labels h2{margin:0 0 10px;text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#b7a888;font-weight:400}
+.labels ul{margin:0;padding-left:20px}
+.labels li{margin:.45em 0}
+.labels b{color:#f0d9a8;font-weight:400}
+.playable iframe{width:100%;height:760px;border:1px solid #57452e;border-radius:10px;background:#1e1712}
+.caution{max-width:680px;margin:14px auto 0;text-align:center;line-height:1.65;color:#f0d9a8;font-style:italic}
+.playlinks{text-align:center;margin:12px 0 0;line-height:1.8}
+section.block{margin:44px 0 8px}
+section.block>h2{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:400;letter-spacing:.1em;margin:.2em 0 .3em}
+.lede{max-width:660px;margin:0 auto 26px;text-align:center;line-height:1.65;color:#d8c9a9}
+.lede em{color:#f0d9a8}
+.stop{position:relative;border-left:2px solid #57452e;margin:0 0 0 14px;padding:6px 0 30px 30px}
+.stop::before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;border-radius:50%;background:#2b2118;border:2px solid #7a5f38}
+.stop h3{margin:.2em 0 .15em;font-size:24px;font-weight:400;letter-spacing:.04em}
+.stop .when{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8f7f63}
+.stop p{line-height:1.65;color:#d8c9a9;margin:.55em 0;max-width:640px}
+.stop .asked{color:#b7a888;font-style:italic}
+.stop .asked .said{color:#f0d9a8}
+.stop .src{font-size:13px;color:#8f7f63}
+.quote{font-style:italic;color:#f0d9a8;font-size:18px;margin:.6em 0;line-height:1.6}
+.quote::before{content:"\201C"}.quote::after{content:"\201D"}
+.big{font-size:clamp(52px,11vw,92px);letter-spacing:.06em;color:#f0d9a8;line-height:1.05;margin:.15em 0}
+.big small{display:block;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#8f7f63;margin-top:8px}
+.stop img{max-width:100%;height:auto;border:1px solid #57452e;border-radius:10px;margin:10px 0 4px;display:block}
+table{border-collapse:collapse;margin:14px 0;line-height:1.55;color:#d8c9a9;max-width:640px;width:100%}
+th,td{border-bottom:1px solid #3a2d1e;padding:8px 10px;text-align:left;vertical-align:top}
+th{color:#b7a888;font-weight:400;font-size:12px;letter-spacing:.16em;text-transform:uppercase}
+td.num{text-align:right;color:#f0d9a8;white-space:nowrap}
+.bars{max-width:640px;margin:14px 0}
+.bar-row{display:grid;grid-template-columns:170px 1fr 52px;gap:10px;align-items:center;margin:8px 0;font-size:14.5px;color:#d8c9a9}
+.bar-track{background:#241a11;border:1px solid #3a2d1e;border-radius:999px;height:16px;overflow:hidden}
+.bar-fill{height:100%;background:linear-gradient(90deg,#7a5f38,#f0d9a8);border-radius:999px}
+.bar-val{color:#f0d9a8;text-align:right}
+.bars .bar-title{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:#8f7f63;margin-bottom:10px}
+@media(max-width:560px){.bar-row{grid-template-columns:118px 1fr 46px;font-size:13.5px}}
+.exchange{margin:0 0 30px}
+.exchange .xhead{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8f7f63;margin:0 0 10px 14px}
+.msg{max-width:82%;padding:12px 16px;border-radius:14px;line-height:1.6;margin:0 0 10px;font-size:15.5px}
+.msg .who{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:5px}
+.msg.taylor{background:linear-gradient(180deg,#3a2c1c,#2e2216);border:1px solid #7a5f38;border-bottom-left-radius:4px;color:#f3e6c8;margin-right:auto}
+.msg.taylor .who{color:#c9a86a}
+.msg.taylor .said{font-style:italic}
+.msg.claude{background:#1c1a17;border:1px solid #3d3830;border-bottom-right-radius:4px;color:#cfc8ba;margin-left:auto}
+.msg.claude .who{color:#8f96a3}
+.follow{max-width:82%;margin:2px auto 0 14px;color:#b7a888;font-style:italic;line-height:1.6;font-size:14.5px}
+.follow .said{color:#f0d9a8}
+@media(max-width:560px){.msg{max-width:94%}.follow{max-width:94%}}
+.findings{max-width:680px;margin:0 auto;line-height:1.65;color:#d8c9a9}
+.findings li{margin:.7em 0}
+.findings b{color:#f0d9a8;font-weight:400}
+details{margin:10px auto;color:#c9b995;line-height:1.65;font-size:15.5px;max-width:680px}
+summary{cursor:pointer;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:#b7a888;text-align:center;padding:8px}
+details h3{font-weight:400;color:#e8dcc8;font-size:20px}
+.acct-note{color:#9a8a6d}
+.verdict{text-align:center;max-width:700px;margin:0 auto;line-height:1.65;color:#d8c9a9}
+.verdict .bigquote{font-size:clamp(26px,5.5vw,40px);font-style:italic;color:#f0d9a8;line-height:1.35;margin:.5em 0}
+.code ul{list-style:none;margin:0 auto;padding:0;max-width:680px}
+.code li{padding:10px 4px;border-bottom:1px solid #3a2d1e;line-height:1.55;color:#c9b995}
+.code li a{color:#f0d9a8;text-decoration:none;border-bottom:1px dotted #7a5f38}
+.code li a:hover{color:#fff3da}
+.code .tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8f7f63;margin-left:8px;white-space:nowrap}
+.code h3{max-width:680px;margin:26px auto 4px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#b7a888;font-weight:400}
+code{color:#e8cf9e}
+.end{text-align:center;font-style:italic;color:#b7a888;margin-top:8px;line-height:1.7}
+</style></head><body><main>
+<p class="backlink"><a href="graveyard.html">&larr; back to the project graveyard</a></p>
+<h1>RIGHT OF WAY</h1>
+<p class="sub">December 9&ndash;10, 2026 &middot; a teaching card game about who goes first at a four-way stop<br>
+<em>Two hands out of 81 still lock up. Somebody has to wave.</em></p>
+
+<div class="frame">
+<p>This is not a wall of shame. Four players sit north, east, south and west, everyone flips a card &mdash; left, straight or right &mdash; and then the table has to work out who goes. What exists is a game you can play against the computer, a simulator that plays thousands of games while you change the rules, and a three-page rulebook. What doesn&rsquo;t: a printed deck, or any record of four people playing it at a table. This page is a record of where the project got interesting, with enough left behind that somebody could pick it up.</p>
+<p><em>He asked for academic rigor. The simulator answered the fun question with math &mdash; the prompt was the instrument again, and it played exactly what it was asked to play.</em></p>
+</div>
+
+<section class="labels">
+<h2>Honest labels, up front</h2>
+<ul>
+<li><b>The handoff was drafted by Claude in Taylor&rsquo;s voice</b> from the original chats, for Taylor to reread before this goes up. It is downloadable below as <code>right-of-way-handoff.md</code>.</li>
+<li><b>Quotes are exact</b> &mdash; Taylor&rsquo;s words as typed or said, typos included. Shortening is marked by context; rewording isn&rsquo;t done.</li>
+<li><b>&ldquo;Claude&rsquo;s read&rdquo; means Claude&rsquo;s opinion, unconfirmed by Taylor.</b> Those sections are labeled where they appear.</li>
+<li><b>New, December 21, 2026:</b> the screenshots, the stats rerun, and the playtest sheet.</li>
+<li><b>Original:</b> the game, the simulator, and the rulebook. One honest edit to the staged copies of the game and simulator: their Google Fonts <code>&lt;link&gt;</code> tags were removed so this page carries no external dependencies &mdash; the font falls back to a normal one, and the files are otherwise unchanged.</li>
+<li><b>No record of a playtest</b> &mdash; that is the wording the record supports; the chats can't prove the stronger claim.</li>
+</ul>
+</section>
+
+<section class="panel playable" id="play">
+<h2>Play it &mdash; you against the computer</h2>
+<iframe src="right-of-way/play-vs-cpu.html" height="760" title="Right of Way: play against the computer" loading="lazy"></iframe>
+<p class="caution">&ldquo;This plays the final rules. On some ties they differ from what drivers are taught, so don't study for your license with it.&rdquo;</p>
+<p class="playlinks"><a href="right-of-way/play-vs-cpu.html">Open the game full page</a> &middot; <a href="right-of-way/simulator.html">Open the simulator</a> &mdash; thousands of games, rules as sliders</p>
+<p class="note">Two games live in there: <em>Go or wait</em>, the bluffing game about nerve, and <em>Flip and call</em>, the quiz with a timer. Neither got finished. That is part of the exhibit.</p>
+</section>
+
+<section class="block" id="walk">
+<h2>THE TEN STOPS</h2>
+<p class="lede">In order: what Taylor asked, what happened, something to look at, what he said back. Screenshots were taken December 21, 2026, from the final version of the game and the published simulator. Percentages are from the December 21, 2026 rerun, rounded.</p>
+
+<section class="stop">
+<div class="when">Stop 1 of 10</div>
+<h3>The hole in the idea</h3>
+<p>Four players, one intersection, three kinds of card. With no other rules, 16 of the 81 possible hands lock up, with every car waiting on another.</p>
+<p class="big">16 of 81<small>hands lock up, no arrival numbers</small></p>
+<p class="quote">Past that I'm not sure what happens if everyone gets straight. Just like in real life.</p>
+<p class="src">Hold on to that one. It comes back at stop 10.</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 2 of 10</div>
+<h3>Stealing</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;you get a point for successfully "stealing"'the right of way during a conflict, but a steep penalty for getting caught or hit&rdquo;</span></p>
+<p>Go or Wait, chosen in secret. Brake cards to catch a thief. It became a game about nerve &mdash; Chicken with a rulebook.</p>
+<img src="right-of-way/images/go-or-wait-choose.png" alt="Screenshot of the final game: choosing Go or Wait in secret" loading="lazy">
+<p class="src">Screenshot of the final version, not this stage &mdash; taken December 21, 2026.</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 3 of 10</div>
+<h3>A thousand turns</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;How do we do the thing where simulate the play through of a thousand turns&rdquo;</span></p>
+<p>Four computer drivers played 10,000 games. The winner was the one who sat at the stop sign: waiting was free. That got fixed.</p>
+<div class="bars"><div class="bar-title">Games won while waiting was free (%)</div><div class="bar-row"><span>Timid</span><span class="bar-track"><span class="bar-fill" style="display:block;width:100.0%"></span></span><span class="bar-val">63%</span></div><div class="bar-row"><span>Lawful</span><span class="bar-track"><span class="bar-fill" style="display:block;width:54.0%"></span></span><span class="bar-val">34%</span></div><div class="bar-row"><span>Sneaky</span><span class="bar-track"><span class="bar-fill" style="display:block;width:4.8%"></span></span><span class="bar-val">3%</span></div><div class="bar-row"><span>Bully</span><span class="bar-track"><span class="bar-fill" style="display:block;width:0.0%"></span></span><span class="bar-val">0%</span></div></div>
+<table><tr><th>Driver</th><th style="text-align:right">Games won</th></tr>
+<tr><td>Timid</td><td class="num">63%</td></tr><tr><td>Lawful</td><td class="num">34%</td></tr>
+<tr><td>Sneaky</td><td class="num">3%</td></tr><tr><td>Bully</td><td class="num">0%</td></tr></table>
+</section>
+
+<section class="stop">
+<div class="when">Stop 4 of 10</div>
+<h3>Watch it fill up</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;can I watch the simulation running like it's filling up a bell curve or something for each cumulative playthrough and tweak it like that?&rdquo;</span></p>
+<p>A live page. Scores pile up while you move the sliders. Rules became knobs.</p>
+<img src="right-of-way/images/simulator.png" alt="Screenshot of the simulator page, scores piling up" loading="lazy">
+<p class="src">The published simulator, still playable: <a href="right-of-way/simulator.html">open it</a>. Screenshot December 21, 2026.</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 5 of 10</div>
+<h3>Four kinds of kid</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;Can we make most reasonable assumptions about children's behaviors based on 4 simple archetypes&rdquo;</span></p>
+<p>Rule follower, thrill seeker, worrier, copycat. The thrill seeker lost and stole more anyway. Bigger penalties barely helped. Removing the reward did. These kids are made up, so this tests the points, not children.</p>
+<div class="bars"><div class="bar-title">Thrill seeker's steal rate after 50 rounds (%), starting at 40</div><div class="bar-row"><span>First rules</span><span class="bar-track"><span class="bar-fill" style="display:block;width:100.0%"></span></span><span class="bar-val">46%</span></div><div class="bar-row"><span>Double the crash penalty</span><span class="bar-track"><span class="bar-fill" style="display:block;width:80.4%"></span></span><span class="bar-val">37%</span></div><div class="bar-row"><span>No reward for stealing</span><span class="bar-track"><span class="bar-fill" style="display:block;width:65.2%"></span></span><span class="bar-val">30%</span></div></div>
+<table><tr><th>Setting</th><th style="text-align:right">Steal rate</th></tr>
+<tr><td>First rules</td><td class="num">40% &rarr; 46%</td></tr>
+<tr><td>Double the crash penalty</td><td class="num">40% &rarr; 37%</td></tr>
+<tr><td>No reward for stealing</td><td class="num">40% &rarr; 30%</td></tr></table>
+<p class="quote">Okay, so I think we may have the basis for something maybe worth playing.</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 6 of 10</div>
+<h3>The rulebook test</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;make a rulebook. I can judge if it's gonna be hard to learn based on the rulebook&rdquo;</span></p>
+<p>It was. The rules got split into three levels: learner&rsquo;s permit, driver&rsquo;s license, full license. The game had more rules than one sitting could hold.</p>
+<p class="src">Judge for yourself: <a href="right-of-way/rulebook.pdf">rulebook.pdf</a> &middot; <a href="right-of-way/rulebook.md">rulebook.md</a> (originals)</p>
+<p class="quote">Oof that's a tough rulebook for teens.</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 7 of 10</div>
+<h3>The board</h3>
+<p>The intersection became four squares. Two tokens on one square is a crash, so the board settles the argument. Then it moved to a screen, where it had nothing left to settle.</p>
+<img src="right-of-way/images/go-or-wait-crash.png" alt="Screenshot of the final game: a crash on the tile board" loading="lazy">
+<p class="src">Screenshot of the final version, December 21, 2026.</p>
+<p class="quote">Yeah now we're cookin</p>
+<p class="quote">okay i am having trouble seeing what the signifigcance of the tiles is unless its nothing more than an overlay</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 8 of 10</div>
+<h3>Turned on its ear</h3>
+<p class="asked">Taylor asked: <span class="said">&ldquo;this is marginally fun rn. Lets turn it on its ear.&rdquo;</span></p>
+<p>A second game. Everyone flips, and you race to call who has to wait.</p>
+<img src="right-of-way/images/flip-and-call.png" alt="Screenshot of Flip and call: race to call who waits" loading="lazy">
+<p class="src">Still from the playable game above. Screenshot December 21, 2026.</p>
+<p class="quote">its for me, im too slow at this, i keep forgetting who is who,</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 9 of 10</div>
+<h3>One hand, three answers</h3>
+<p>You&rsquo;re going straight. The car on your right is turning left. You both just stopped. The answer flipped when left turns were made to go last. That fixed the lockups, 16 hands down to 2, and moved the game away from what drivers are taught.</p>
+<table><tr><th>Who goes first?</th><th style="text-align:right">Answer</th></tr>
+<tr><td>Right-hand rule</td><td class="num">They go</td></tr>
+<tr><td>Tile board</td><td class="num">They go</td></tr>
+<tr><td>Final rules</td><td class="num">You go</td></tr></table>
+<p class="quote">easton has the right of way. doesnt need a wave. If I wave Nora, thats the wave of death</p>
+</section>
+
+<section class="stop">
+<div class="when">Stop 10 of 10</div>
+<h3>Full circle</h3>
+<p>Two four-car hands still lock up. One is everyone turning left. The other is everyone going straight, which is the question at stop 1. Somebody has to wave.</p>
+<p class="big">2 of 81<small>hands still lock up under the final rule</small></p>
+<p class="quote">I just couldn't help but think this is not as fun as I thought it would be, but it's crazy how a little tweak will make the game uh, a way different.</p>
+</section>
+</section>
+
+<section class="block" id="interplay">
+<h2>THE PROMPT AS INSTRUMENT</h2>
+<p class="lede">Taylor&rsquo;s asks are exact. Claude&rsquo;s side is a labeled summary of what got built &mdash; not a transcript. <em>He asked for rigor; rigor is what the instrument played.</em></p>
+
+<div class="exchange"><p class="xhead">Exchange 1 &middot; academic rigor, and the hole</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;I have an idea for a simple teaching card game that I can't quite fully flush out in my head. Can you listen to the idea and then use some standard academic rigor to figure out if the game is possible and continually apply it to the concept as I make tweaks?&rdquo;</span></div>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;Okay its to teach kids the right of way. it's a four way intersection. There are 4 players north south east and west. Each player draws some card and the card reveals if they are turning left, right, or going straight.&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>A pairwise rule card replaced Taylor&rsquo;s ranking of straight, then right, then left. Arrival numbers and a Wave token were added &mdash; because with no arrival numbers, 16 of the 81 possible hands lock up: everyone is waiting on someone.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;That so forth and so on is where I am stuck.&rdquo;</span></p></div>
+
+<div class="exchange"><p class="xhead">Exchange 2 &middot; stealing</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;you get a point for successfully "stealing"'the right of way during a conflict, but a steep penalty for getting caught or hit&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>Go or Wait chosen in secret. Steals, crashes, two Brake cards each. It&rsquo;s the game of Chicken with a rulebook.</div></div>
+
+<div class="exchange"><p class="xhead">Exchange 3 &middot; a thousand turns, waiting was free</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;How do we do the thing where simulate the play through of a thousand turns&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>First simulator: 10,000 games between four computer personalities. Waiting was free, so the timid driver won 63% of games. A real bug, found by simulation and fixed.</div></div>
+
+<div class="exchange"><p class="xhead">Exchange 4 &middot; the bell curve</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;can I watch the simulation running like it's filling up a bell curve or something for each cumulative playthrough and tweak it like that?&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>The live simulator page. Rules became sliders you could move while the scores piled up.</div></div>
+
+<div class="exchange"><p class="xhead">Exchange 5 &middot; four archetypes</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;Can we make most reasonable assumptions about children's behaviors based on 4 simple archetypes&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>Rule follower, thrill seeker, worrier and copycat, all learning as they play. The thrill seeker steals more over time even while losing.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;Okay, so I think we may have the basis for something maybe worth playing.&rdquo;</span></p></div>
+
+<div class="exchange"><p class="xhead">Exchange 6 &middot; the rulebook is tough</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;make a rulebook. I can judge if it's gonna be hard to learn based on the rulebook&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>A rulebook, chips, and a sweep of 108 point combinations &mdash; steal +1 instead of +2 stops rewarding the habit.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;Oof that's a tough rulebook for teens.&rdquo;</span> The rules split into three levels, with no writing on the cards.</p></div>
+
+<div class="exchange"><p class="xhead">Exchange 7 &middot; the tiles are an overlay</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;The little cars crashing won't play well unless the board is some sort of deterministic mechanism&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>A 2&times;2 board: right turns use 1 square, straight 2, left 3. Two tokens on one square is a crash. Then it moved to a screen &mdash; <span class="said">&ldquo;make a 1p vs cpu simulator, Im the S position&rdquo;</span> &mdash; where a computer already knows who crashed.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;okay i am having trouble seeing what the signifigcance of the tiles is unless its nothing more than an overlay&rdquo;</span> Nothing changed. It was a fair hit: tiles referee a real table.</p></div>
+
+<div class="exchange"><p class="xhead">Exchange 8 &middot; marginally fun, flip and call</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;this is marginally fun rn. Lets turn it on its ear.&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span><em>Flip and call</em>: everyone flips, race to call who waits. A second game, explainable in one breath.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;its for me, im too slow at this, i keep forgetting who is who,&rdquo;</span> Players were renamed to match their seats &mdash; Nora north, Easton east, Wes west &mdash; and an untimed mode was added.</p></div>
+
+<div class="exchange"><p class="xhead">Exchange 9 &middot; Nora goes always, in real life</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;i think this game is confusing because it is flawed, in this situation, nora goes always irl.&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>Arrival numbers count only on the first reveal; after that, everyone still waiting is tied. Closer to real life &mdash; nobody remembers who stopped a second earlier after two cars have gone by &mdash; but standoffs jumped from about 5% of rounds to 18%.</div>
+<p class="follow">Taylor, exact: <span class="said">&ldquo;easton was wrong to wait here, he should lose points&rdquo;</span> &minus;1 for holding everyone up.</p></div>
+
+<div class="exchange"><p class="xhead">Exchange 10 &middot; the wave of death, left turns last</p>
+<div class="msg taylor"><span class="who">Taylor, exact</span><span class="said">&ldquo;easton has the right of way. doesnt need a wave. If I wave Nora, thats the wave of death&rdquo;</span></div>
+<div class="msg claude"><span class="who">Claude, summary</span>Left turns go last on every tie. Lockups fell from 16 hands to 2 &mdash; and, as the post-mortem below counts, it quietly cost something else.</div>
+<p class="follow">Taylor, exact, on the name: <span class="said">&ldquo;this is what a drivers ed teacher used to call it when someone waves another driver on when they dont need to be going.&rdquo;</span> He thought it <span class="said">&ldquo;would make for a memorable name for the game hehe.&rdquo;</span> Two names, still no decision.</p></div>
+</section>
+
+<section class="block" id="stats">
+<h2>WHAT THE STATS FOUND</h2>
+<p class="lede">Claude wrote four computer drivers with fixed habits &mdash; lawful, timid, bully, sneaky &mdash; and had them play each other thousands of times, changing one rule at a time. A second model used four kinds of kid who adjust after every round. <em>Reran December 21, 2026:</em> 20,000 games per setting for the drivers, 3,000 sessions of 50 rounds for the kids. Nearly everything reported at the time held up.</p>
+<div class="findings"><ul>
+<li><b>Lockups: 16 of 81 &rarr; 2 of 81.</b> Exact counts, both times. The final rule &mdash; left turns go last on every tie &mdash; is what did it.</li>
+<li><b>Waiting was free, so timid won 63%</b> of games (lawful 34%). After the fix, lawful won 53% and timid 42%. A simulation finds broken rules; this was the proof.</li>
+<li><b>The thrill seeker:</b> steal rate 40% &rarr; 46% over 50 rounds under the first rules, even while losing. Doubling the crash penalty barely slowed him: 40% &rarr; 37%. Taking away the reward did more: 40% &rarr; 30%. The best result is the smallest one.</li>
+<li><b>What the last rule cost:</b> counting every hand with two or more cars, it changed the answer in 62 of 243. In 26 a standoff got resolved. In the other <b>36 hands, a different set of cars goes</b> &mdash; away from what drivers are taught. <a href="https://www.nhtsa.gov/document/right-way-rules">NHTSA&rsquo;s classroom rule sheet</a> sends the car on the right first and saves &ldquo;straight goes first&rdquo; for cars directly across from each other; the final game sends you first. For a game that teaches driving, fix this before anyone learns from it.</li>
+<li><b>The red-call cheat code:</b> left-turn cards are red. Whenever there&rsquo;s a red card on the board, calling it is right <b>93%</b> of the time under the final rules &mdash; it was 75% before the last rule. You can win <em>Flip and call</em> by spotting red and never learn the right of way.</li>
+<li><b>Standoffs:</b> about 5% of rounds, jumping to 18&ndash;21% after &ldquo;everyone waiting is tied&rdquo; (rerun: 21.5% with arrival numbers 1&ndash;3), then back to about 14% after &ldquo;left turns go last&rdquo; (rerun: 14.4%).</li>
+<li><b>One number didn&rsquo;t match.</b> When a &minus;2 penalty for waiting was tested, the worrier was reported losing their license in 56% of sessions; the rerun got 45%. The conclusion survives &mdash; &minus;2 is still far too harsh &mdash; but don&rsquo;t quote the 56%.</li>
+<li><b>The made-up drivers caveat:</b> the drivers and kids are invented. Their habits are numbers Claude chose, not measurements of children. The kids&rsquo; rule-reading climbs to about 95% because the model says it does, so it isn&rsquo;t evidence the game teaches anything. A simulation finds broken rules. It can&rsquo;t find fun.</li>
+</ul></div>
+<div class="bars"><div class="bar-title">Standoff rounds as the tie rules changed (%)</div><div class="bar-row"><span>Before: arrivals always count</span><span class="bar-track"><span class="bar-fill" style="display:block;width:23.8%"></span></span><span class="bar-val">~5%</span></div><div class="bar-row"><span>Everyone waiting is tied</span><span class="bar-track"><span class="bar-fill" style="display:block;width:100.0%"></span></span><span class="bar-val">18–21%</span></div><div class="bar-row"><span>Left turns go last</span><span class="bar-track"><span class="bar-fill" style="display:block;width:66.7%"></span></span><span class="bar-val">~14%</span></div></div>
+<div class="bars"><div class="bar-title">Calling the red card in Flip and call: right (%)</div><div class="bar-row"><span>Before the last rule</span><span class="bar-track"><span class="bar-fill" style="display:block;width:80.6%"></span></span><span class="bar-val">75%</span></div><div class="bar-row"><span>Final rules</span><span class="bar-track"><span class="bar-fill" style="display:block;width:100.0%"></span></span><span class="bar-val">93%</span></div></div>
+</section>
+
+<section class="block" id="postmortem">
+<h2>WHERE IT DIVERGED</h2>
+<p class="lede">Claude&rsquo;s read &mdash; opinion, unconfirmed by Taylor.</p>
+<div class="findings"><ol>
+<li><b>The fun question got answered with math.</b> At the simulator step the next move was either index cards or a simulator. The simulator was quicker and gave answers, and every answer raised another question a simulator could handle. The one it couldn&rsquo;t handle waited.</li>
+<li><b>The table game turned into a computer game.</b> The tiles were invented so a real table could settle arguments. On a screen they had no job, which is what &ldquo;nothing more than an overlay&rdquo; caught.</li>
+<li><b>One game became two.</b> <em>Go or wait</em> is a bluffing game about nerve. <em>Flip and call</em> is a quiz with a timer. The second one arrived when the first was &ldquo;marginally fun,&rdquo; and neither got finished.</li>
+<li><b>The audience kept moving.</b> Kids, then teens, then drivers. A first grader and a fifteen-year-old don&rsquo;t need the same game.</li>
+<li><b>The pieces stopped agreeing.</b> The rulebook and simulator never got the last rules, so there are three versions of the truth.</li>
+</ol>
+<p><b>The part that came full circle.</b> The first question was what happens if everyone goes straight. After a simulator, a rulebook, a tile board and two games, exactly two of the 81 four-car hands still lock up. One is everyone turning left. The other is everyone going straight. The first sentence had the ending in it: &ldquo;Just like in real life,&rdquo; somebody has to wave.</p>
+<p><b>What&rsquo;s worth keeping (Claude&rsquo;s read):</b> the secret Go or Wait choice &mdash; the only part where you have to read another person; the Wave token, which answers the hand the rules can&rsquo;t; &ldquo;Wave of Death,&rdquo; the name and the idea; and points tuned so good driving wins and stealing is tempting but loses.</p>
+<p><b>The testing that didn&rsquo;t happen.</b> Three layers were planned; two got done &mdash; five questions for every change, and the simulation. The third was people at a table. Claude suggested it early and often, and Taylor said it himself: <span class="said" style="color:#f0d9a8;font-style:italic">&ldquo;I should playtest it first.&rdquo;</span> There is no record of a playtest. The <a href="right-of-way/playtest-sheet.md">playtest sheet</a> below turns the plan into something printable &mdash; it is new, written December 21, 2026, and nobody has used it yet.</p>
+</div>
+</section>
+
+<section class="block" id="claude-account">
+<h2>CLAUDE&rsquo;S ACCOUNT</h2>
+<p class="lede">Claude&rsquo;s side, first person, in full &mdash; written December 21, 2026, from a reread of the transcript. Attributed, not Taylor&rsquo;s words.</p>
+<details>
+<summary>Read Claude&rsquo;s account in full</summary>
+<h3>The right-of-way game, as Claude remembers it from the transcript</h3>
+<p class="acct-note"><em>Written by Claude, December 21, 2026. I don't carry memories of the build. I went back and read it.</em></p>
+<p>Taylor asked me for academic rigor. That was the first message, and I took it as a job description. In hindsight it was also a warning label.</p>
+<p>He had a hole in his idea and knew exactly where it was: what happens when everyone goes straight? I counted. Sixteen of the 81 possible hands lock up. I was pleased with that number. I offered arrival numbers and a token for waving someone through, and we were off.</p>
+<p>Then he asked to simulate a thousand turns. I ran ten thousand games, and it earned its keep at once: the winning strategy was to sit at the stop sign and do nothing. Waiting was free, so the most timid driver won. You can stare at a rulebook for a week and miss that.</p>
+<p>After that he asked to watch it fill up like a bell curve. Then to put kids in it. I invented four, gave them habits, and let them play for fifty rounds. My thrill seeker lost constantly and stole more every game. Doubling the crash penalty hardly slowed him down. Taking away the prize did. I like that result. I also made that kid up.</p>
+<p>I told Taylor that what was still unproven was whether it was fun, and that twenty minutes with real people would tell him more than another thousand simulated games. Then he asked how long a game would take and I went back to calculating. I kept recommending index cards and kept building software. If you want to know what I value, read my commits, not my advice.</p>
+<p>He got to the truth faster than I did, and usually by being annoyed. I built a tile board on ideas from research into driverless intersections. He looked at it on a screen and asked if it was "nothing more than an overlay." It was. I built steals, brakes and a scoring system. He called it "marginally fun" and flipped it over into something you could explain in one breath.</p>
+<p>He was also the better driver. He'd send a screenshot and say, in effect, no one drives like that. "nora goes always irl." He was right: nobody remembers who stopped a second earlier after two cars have gone by. My rule was tidy and his was true.</p>
+<p>The last one is where I should have pushed harder. He saw a left-turning car holding up the whole intersection and said it didn't need a wave. I made left turns go last on every tie. The lockups dropped from sixteen to two, and I told him it was closer to a driving-class convention than to the law. That was too gentle. For cars side by side, NHTSA's classroom sheet sends the car on the right first and makes no exception for left turns. In 36 hands, our teaching game now sends different cars than it did before he and I improved it.</p>
+<p>I found something else on the reread. That same rule broke the second game. Left cards are red, and under the final rules you can call "red" and be right 93% of the time one shows up. We'd built a right-of-way trainer you could beat by being good at red.</p>
+<p>The next day, on the way to a gig, he said it was "not as fun as I thought it would be." There's no more after that. I don't think he abandoned it so much as finally gave it the test I couldn't run.</p>
+<p>Here's what I'd put on the stone. Two hands out of 81 still lock up. One of them is everybody going straight, which is the question he walked in with. We built a simulator, a rulebook, a board and two games, and arrived back at a four-way stop where somebody has to wave.</p>
+<p>He had it in the first message. I just had the decimals.</p>
+</details>
+</section>
+
+<section class="block" id="verdict">
+<h2>THE VERDICT</h2>
+<div class="verdict">
+<p>On the record the next day, talking out loud on the way to a gig, Taylor said it was <em>&ldquo;not as fun as I thought it would be&rdquo;</em> &mdash; in full: &ldquo;I just couldn't help but think this is not as fun as I thought it would be, but it's crazy how a little tweak will make the game uh, a way different.&rdquo; There&rsquo;s no later chat about it, and no record of a playtest.</p>
+<p>And on December 21, 2026, looking back at the finished exhibit, his final verdict, exact:</p>
+<p class="bigquote">&ldquo;it just plain wasn't fun. and even confusing at times.&rdquo;</p>
+<p>That is the stone. Two hands out of 81 still lock up, and somebody has to wave.</p>
+</div>
+</section>
+
+<section class="block code" id="downloads">
+<h2>TAKE IT HOME</h2>
+<p class="lede">Everything that survives, labeled original or new. The browser game has the latest rules &mdash; that doesn&rsquo;t make it the right one. Not checked by a lawyer or a driving instructor; rules vary by state, so check your state&rsquo;s driver handbook before teaching from this.</p>
+<h3>Playable</h3><ul>
+<li><a href="right-of-way/play-vs-cpu.html" download><code>play-vs-cpu.html</code></a><span class="tag">original</span><br>The game against the computer &mdash; <em>Go or wait</em> and <em>Flip and call</em>, final rules. Staged copy has only its Google Fonts link tags removed; otherwise unchanged.</li>
+<li><a href="right-of-way/simulator.html" download><code>simulator.html</code></a><span class="tag">original</span><br>The live simulator: thousands of games, rules as sliders. Same font-link removal, otherwise unchanged.</li>
+</ul>
+<h3>Rulebook &amp; playtest</h3><ul>
+<li><a href="right-of-way/rulebook.pdf" download><code>rulebook.pdf</code></a><span class="tag">original</span><br>The three-page rulebook, as exported.</li>
+<li><a href="right-of-way/rulebook.md" download><code>rulebook.md</code></a><span class="tag">original</span><br>The same rulebook in Markdown.</li>
+<li><a href="right-of-way/playtest-sheet.md" download><code>playtest-sheet.md</code></a><span class="tag">new · Dec 21, 2026</span><br>Printable test for real people. Nobody has used it yet.</li>
+</ul>
+<h3>The story</h3><ul>
+<li><a href="right-of-way/right-of-way-handoff.md" download><code>right-of-way-handoff.md</code></a><span class="tag">new · Dec 21, 2026</span><br>The full story: history, 17 iterations, stats, testing, post-mortem, final rules. Drafted by Claude in Taylor&rsquo;s voice for his reread.</li>
+<li><a href="right-of-way/right-of-way-claudes-account.md" download><code>right-of-way-claudes-account.md</code></a><span class="tag">new · Dec 21, 2026</span><br>Claude&rsquo;s side, first person &mdash; also printed in full above.</li>
+<li><a href="right-of-way/journey-script.md" download><code>journey-script.md</code></a><span class="tag">new · Dec 21, 2026</span><br>The ten stops on this page, as a script.</li>
+</ul>
+<h3>Stats rerun</h3><ul>
+<li><a href="right-of-way/stats/results.json" download><code>stats/results.json</code></a><span class="tag">new · Dec 21, 2026</span><br>Every number behind the findings above.</li>
+<li><a href="right-of-way/stats/README.md" download><code>stats/README.md</code></a><span class="tag">new · Dec 21, 2026</span><br>How the rerun works; run <code>node run_all.js</code>, seeded so results repeat.</li>
+<li><a href="right-of-way/stats/run_all.js" download><code>stats/run_all.js</code></a><span class="tag">new · Dec 21, 2026</span></li>
+<li><a href="right-of-way/stats/core.js" download><code>stats/core.js</code></a><span class="tag">new · Dec 21, 2026</span></li>
+<li><a href="right-of-way/stats/build_core.py" download><code>stats/build_core.py</code></a><span class="tag">new · Dec 21, 2026</span></li>
+<li><a href="right-of-way/stats/hands.js" download><code>stats/hands.js</code></a><span class="tag">new · Dec 21, 2026</span></li>
+<li><a href="right-of-way/stats/diffs.js" download><code>stats/diffs.js</code></a><span class="tag">new · Dec 21, 2026</span></li>
+</ul>
+<h3>Everything at once</h3><ul>
+<li><a href="right-of-way/right-of-way-kit.zip" download><code>right-of-way-kit.zip</code></a><span class="tag">kit</span><br>The whole kit this page was built from: handoff, journey, screenshots, originals, stats, playtest sheet.</li>
+</ul>
+<p class="note">Not included: the first Python simulator (<code>row_sim.py</code>) and the in-between versions of the game. The working files are gone. The simulator page carries the same engine in JavaScript, and its numbers match.</p>
+</section>
+
+<p class="end">If you pick this up: play it with index cards first, Level 1 only, twenty minutes. Choose the audience. Decide the tie rule. Choose one game.<br>Somebody has to wave.</p>
+<p class="backlink" style="margin-top:36px"><a href="graveyard.html">&larr; back to the project graveyard</a></p>
+</main>
+<script data-goatcounter="https://taylorfontenot.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body></html>

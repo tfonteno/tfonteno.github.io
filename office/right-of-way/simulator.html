@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Right-of-way game simulator</title>
+<meta name="claude:search" content="A live Monte Carlo simulator for a four-way-intersection right-of-way teaching card game. It plays thousands of games between computer drivers with lawful, timid, bully and sneaky styles and draws each style's score distribution filling in like a bell curve. A second chart shows four learning kid types (rule follower, thrill seeker, worrier, copycat) drifting round by round. Sliders change the deck, the penalties and the bot behavior, and the run restarts on each change. Road-sign styling with traffic-light colors.">
+
+<style>
+/* VOICE: workshop tool, calm, numbers first.
+   IDEA: a highway sign over an intersection; the bots are traffic-light colors.
+   PICTURE: the live score histogram, curves filling as games run.
+   COLOUR and TYPE: asphalt band with lane-yellow, white panels; Overpass (Highway Gothic lineage).
+   LAYOUT: title band, chart, run controls, stats, then settings groups; one column on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141517);--ink:light-dark(#1b1d20,#eceae4);--mut:light-dark(#5d6168,#a3a6ab);--line:light-dark(#e2e1dc,#2c2e32);--panel:light-dark(#f6f5f1,#1c1e21);--asph:#26282b;--lane:#f2c200;--law:#1f8a4c;--tim:#d49a00;--bul:#d0312d;--snk:#2a64c5}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1040px;margin:0 auto;padding:0 max(4vw,14px)}
+h1,h2{font-weight:800;line-height:1.1;margin:0}h2{font-size:18px;margin:0 0 10px}
+button,select,input{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+.band{background:var(--asph);color:#f4f2ec;padding:22px 0 18px;position:relative}
+.band::after{content:"";position:absolute;left:0;right:0;bottom:6px;height:4px;background:repeating-linear-gradient(90deg,var(--lane) 0 34px,transparent 34px 60px)}
+.band h1{font-size:clamp(26px,5vw,40px)}.band p{margin:6px 0 4px;color:#c9c7c0;max-width:62ch}
+</style>
+<header class="band"><div class="wrap"><h1>Right-of-way game simulator</h1><p>Computer drivers play thousands of games. Watch each style's final scores pile up, then change the deck or penalties and see what shifts.</p></div></header>
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px;padding-top:22px}
+@media(max-width:760px){.top{grid-template-columns:minmax(0,1fr)}}
+.fig{position:relative;height:clamp(260px,42vw,380px);border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:14px;color:var(--mut)}
+.legend b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.run{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.btn{min-height:44px;padding:0 18px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;font-weight:600}
+.btn.pri{background:var(--asph);color:#fff;border-color:var(--asph)}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--lane);outline-offset:2px}
+.spd{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut);flex:1 1 180px}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st{background:var(--panel);border-radius:8px;padding:10px 12px}.st span{display:block;font-size:13px;color:var(--mut)}.st strong{font-size:22px;font-weight:800;white-space:nowrap}
+.rows{margin-top:14px;display:grid;gap:10px}
+.row{border-top:1px solid var(--line);padding-top:8px;font-size:14px}
+.row .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.bar{height:8px;border-radius:4px;background:var(--line);margin:6px 0 4px;overflow:hidden}.bar i{display:block;height:100%}
+.row .s{color:var(--mut)}
+.warn{color:var(--bul);font-size:14px;min-height:1em;margin:4px 0 0}
+</style>
+<main class="wrap">
+<section class="top">
+<div>
+<div class="fig"><canvas id="cv" aria-label="Histogram of final game scores by driving style"></canvas></div>
+<div class="legend" id="lg"></div>
+<div class="run">
+<button class="btn pri" id="play">Pause</button>
+<button class="btn" id="reset">Restart run</button>
+<label class="spd">Speed<input type="range" id="speed" min="1" max="200" value="25" style="flex:1"></label>
+</div>
+<p class="warn" id="warn"></p>
+</div>
+<div>
+<div class="stats" id="stats"></div>
+<div class="rows" id="rows"></div>
+</div>
+</section>
+<style>
+.cfg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 28px;padding:26px 0 40px}
+@media(max-width:760px){.cfg{grid-template-columns:minmax(0,1fr)}}
+details{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--bg)}
+summary{cursor:pointer;font-weight:800;min-height:28px}
+.sl{display:grid;grid-template-columns:minmax(0,1fr) 4.6em;gap:2px 10px;align-items:center;margin:10px 0}
+.sl label{grid-column:1/-1;font-size:14px;color:var(--mut)}.sl output{text-align:right;font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--asph);height:28px}
+:root[data-theme=dark] input[type=range]{accent-color:var(--lane)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) input[type=range]{accent-color:var(--lane)}}
+select{width:100%;min-height:44px;font-size:16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);padding:0 8px}
+.seat{display:grid;grid-template-columns:5em minmax(0,1fr);gap:8px;align-items:center;margin:8px 0;font-size:14px}
+.chk{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.chk input{width:20px;height:20px}
+.note{font-size:13px;color:var(--mut);margin:6px 0 0}
+</style>
+<style>
+.kids{padding-top:30px}
+.kids h2{font-size:clamp(22px,3.4vw,30px)}
+.kids .lede{color:var(--mut);max-width:66ch;margin:6px 0 14px}
+.ktop{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:24px}
+@media(max-width:760px){.ktop{grid-template-columns:minmax(0,1fr)}}
+.arch{border-top:1px solid var(--line);padding:8px 0;font-size:14px}
+.arch .h{display:flex;justify-content:space-between;gap:8px;font-weight:600}
+.arch .h b{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.arch p{margin:2px 0;color:var(--mut)}
+.arch .d{color:var(--ink)}
+</style>
+<section class="kids">
+<h2>Kids who learn</h2>
+<p class="lede">Four kid types play a session of games together and change after every round: a reward nudges a choice up, a bad outcome nudges it down, and each type weighs those differently. The lines show the average across many simulated sessions.</p>
+<div class="ktop">
+<div>
+<div class="sl" style="margin-top:0"><label for="kmet">Show</label><select id="kmet" style="grid-column:1/-1"><option value="b">Steal attempts when it's not their turn</option><option value="h">Hesitation when it is their turn</option><option value="k">Reads the right of way correctly</option><option value="pts">Chips per round</option></select></div>
+<div class="fig"><canvas id="kcv" aria-label="Line chart of how each kid type's behavior changes over the rounds of a session"></canvas></div>
+<div class="run"><button class="btn pri" id="kplay">Pause</button><button class="btn" id="kreset">Restart run</button><span class="note" id="kn"></span></div>
+<div class="sl"><label for="p-adapt">How fast kids adapt</label><input type="range" id="p-adapt" min="0" max="0.2" step="0.01" value="0.08"><output id="o-adapt"></output></div>
+<div class="sl"><label for="p-kgames">Games per session (same four kids)</label><input type="range" id="p-kgames" min="1" max="20" step="1" value="5"><output id="o-kgames"></output></div>
+<p class="note">Deck and scoring come from the settings below. Assumed models, not measured data: playtesting with real kids is how to set these numbers.</p>
+</div>
+<div id="karch"></div>
+</div>
+</section>
+<section class="cfg">
+<details open><summary>Seats</summary><div id="seats"></div><p class="note">Seats are shuffled every game. Patrol cars always drive lawfully, whoever draws them.</p></details>
+<details open><summary>Deck</summary><label class="chk"><input type="checkbox" id="tiles" checked> 2×2 tile board (a crash is two tokens on one square)</label><div id="deck"></div><p class="note" id="decknote"></p></details>
+<details open><summary>Scoring</summary><div id="score"></div><label class="chk"><input type="checkbox" id="forfeit" checked> Waiting on your turn forfeits that point</label></details>
+<details open><summary>Bot behavior</summary><div id="bots"></div><button class="btn" id="defaults" style="margin-top:6px">Restore all defaults</button></details>
+</section>
+</main>
+<script>
+{
+const RIGHT=a=>(a+3)%4;
+function rel(a,b){const d=((a-b)%4+4)%4;if(d===2)return 'opp';if(b===RIGHT(a))return 'right';return 'left';}
+let TILE=false;
+const TL={0:{S:['NW','SW'],R:['NW'],L:['NW','SW','SE']},1:{S:['NE','NW'],R:['NE'],L:['NE','NW','SW']},2:{S:['SE','NE'],R:['SE'],L:['SE','NE','NW']},3:{S:['SW','SE'],R:['SW'],L:['SW','SE','NE']}};
+function conflict(a,ma,b,mb){
+  if(TILE)return TL[a][ma].some(x=>TL[b][mb].includes(x));
+  const r=rel(a,b);
+  if(r==='opp')return (ma==='L')!==(mb==='L');
+  if(r==='left'){[a,ma,b,mb]=[b,mb,a,ma];}
+  return ma==='S'||(ma==='L'&&(mb==='S'||mb==='L'));
+}
+function hasPri(a,ca,b,cb){
+  if(ca.t!==cb.t)return ca.t<cb.t;
+  const r=rel(a,b);
+  if(r==='opp')return cb.m==='L'&&ca.m!=='L';
+  return r==='left';
+}
+function exitLeg(a,m){return m==='R'?(a+3)%4:m==='S'?(a+2)%4:(a+1)%4;}
+function entitledSet(cars,ped){
+  const out=new Set(),ids=Object.keys(cars).map(Number);
+  for(const a of ids){
+    if(ped!==null&&exitLeg(a,cars[a].m)===ped)continue;
+    let ok=true;
+    for(const b of ids){if(a===b)continue;
+      if(conflict(a,cars[a].m,b,cars[b].m)&&!hasPri(a,cars[a],b,cars[b])){ok=false;break;}}
+    if(ok)out.add(a);
+  }
+  return out;
+}
+const STRATS={
+  lawful:(e,P,pat)=>e,
+  timid:(e,P,pat)=>e&&Math.random()>=P.timid,
+  bully:(e,P,pat)=>true,
+  sneaky:(e,P,pat)=>e||(!pat&&Math.random()<P.sneaky)
+};
+function buildDeck(P){
+  const d=[];
+  for(const m of 'LSR')for(let i=0;i<P.cars;i++)d.push({k:'car',m});
+  for(let i=0;i<P.empty;i++)d.push({k:'empty'});
+  for(let i=0;i<P.ped;i++)d.push({k:'ped'});
+  for(let i=0;i<P.patrol;i++)d.push({k:'patrol'});
+  return d;
+}
+function deal(deck){
+  const h=[],n=deck.length,used=new Set();
+  while(h.length<4){const i=Math.floor(Math.random()*n);if(!used.has(i)){used.add(i);h.push(deck[i]);}}
+  return h;
+}
+function playRound(seats,brakes,scores,S,P,deck,decide,ev){
+  TILE=!!P.tiles;decide=decide||((p,e,pat)=>STRATS[seats[p]](e,P,pat));const E=(p,x)=>{if(ev)ev[p].push(x);};
+  const hand=deal(deck),cars={},guards=[];let ped=null,patrol=false;
+  hand.forEach((c,p)=>{if(P.susp&&P.susp.has(p)&&c.k!=='empty'&&c.k!=='ped')c={k:'empty'};
+    if(c.k==='car')cars[p]={m:c.m,t:1+Math.floor(Math.random()*(P.arr||3)),cop:false};
+    else if(c.k==='patrol'){cars[p]={m:'LSR'[Math.floor(Math.random()*3)],t:1+Math.floor(Math.random()*(P.arr||3)),cop:true};patrol=true;}
+    else{guards.push(p);if(c.k==='ped')ped=p;}
+  });
+  S.rounds++;if(Object.keys(cars).length===4)S.full++;
+  const before=scores.slice(),drivers=Object.keys(cars).map(Number);
+  const hes=new Set();let dl=false;
+  for(let ph=0;ph<40;ph++){
+    const ids=Object.keys(cars).map(Number);if(!ids.length)break;
+    const pb=ph===0?ped:null;
+    let base=entitledSet(cars,null);
+    if(!base.size){if(!dl){S.deadlock++;dl=true;}base=new Set([ids[Math.floor(Math.random()*ids.length)]]);}
+    const ent=new Set([...base].filter(a=>pb===null||exitLeg(a,cars[a].m)!==pb));
+    const go=new Set(ids.filter(p=>cars[p].cop?ent.has(p):decide(p,ent.has(p),patrol)));
+    for(const p of ent)if(!go.has(p)){if(P.forfeit)hes.add(p);E(p,'wait');}
+    const cleared=new Set(),blocked=new Set(),g=[...go].sort((a,b)=>a-b);
+    const ph2=new Set();for(const p of g)if(pb!==null&&exitLeg(p,cars[p].m)===pb){scores[p]+=P.pedPen;S.pedHit++;E(p,'fault');cleared.add(p);blocked.add(p);ph2.add(p);}
+    for(let i=0;i<g.length;i++)for(let j=i+1;j<g.length;j++){
+      const a=g[i],b=g[j];if(ph2.has(a)||ph2.has(b))continue;
+      if(!conflict(a,cars[a].m,b,cars[b].m))continue;
+      let r,f;
+      if(ent.has(a)){r=a;f=b;}else if(ent.has(b)){r=b;f=a;}
+      else if(hasPri(a,cars[a],b,cars[b])){r=a;f=b;}else{r=b;f=a;}
+      if(brakes[r]>0&&!cleared.has(r)){brakes[r]--;scores[f]+=patrol?P.police:P.caught;S.caught++;E(f,'fault');E(r,'near');blocked.add(r);blocked.add(f);if(P.forfeit)hes.add(r);}
+      else{scores[f]+=P.crash;scores[r]+=P.victim;S.crash++;E(f,'fault');E(r,'victim');cleared.add(a);cleared.add(b);blocked.add(a);blocked.add(b);}
+    }
+    for(const p of go){if(blocked.has(p))continue;
+      if(ent.has(p)){scores[p]+=hes.has(p)?0:P.go;E(p,'ok');}else{scores[p]+=patrol?P.police:P.steal;S.steal++;E(p,patrol?'fault':'steal');}
+      cleared.add(p);}
+    for(const p of cleared)delete cars[p];
+  }
+  if(P.startChips)for(let p=0;p<4;p++)if(scores[p]<0)scores[p]=0;
+  for(const p of guards){if(Math.random()<P.guardAcc)scores[p]+=P.guard;S.guardRounds[seats[p]]=(S.guardRounds[seats[p]]||0)+1;S.guardPts[seats[p]]=(S.guardPts[seats[p]]||0)+scores[p]-before[p];}
+  for(const p of drivers){S.drvRounds[seats[p]]=(S.drvRounds[seats[p]]||0)+1;S.drvPts[seats[p]]=(S.drvPts[seats[p]]||0)+scores[p]-before[p];}
+}
+function newStats(){return{games:0,rounds:0,full:0,deadlock:0,crash:0,caught:0,steal:0,pedHit:0,hist:{},wins:{},guardRounds:{},guardPts:{},drvRounds:{},drvPts:{},seatN:{}};}
+function playGame(P,S,deck){
+  const seats=P.seats.slice();
+  for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seats[i],seats[j]]=[seats[j],seats[i]];}
+  const c0=P.startChips||0,scores=[c0,c0,c0,c0],brakes=[P.brakes,P.brakes,P.brakes,P.brakes];
+  const susp=new Set(),Q={...P,susp};
+  for(let r=0;r<P.rounds;r++){
+    if(c0)for(let p=0;p<4;p++)if(scores[p]<=0&&!susp.has(p)){susp.add(p);S.susp=(S.susp||0)+1;S.suspBy=S.suspBy||{};S.suspBy[seats[p]]=(S.suspBy[seats[p]]||0)+1;}
+    playRound(seats,brakes,scores,S,Q,deck);
+  }
+  S.games++;
+  const best=Math.max(...scores),top=scores.filter(s=>s===best).length;
+  seats.forEach((s,i)=>{
+    const h=S.hist[s]||(S.hist[s]={});h[scores[i]]=(h[scores[i]]||0)+1;
+    S.seatN[s]=(S.seatN[s]||0)+1;
+    if(scores[i]===best)S.wins[s]=(S.wins[s]||0)+1/top;
+  });
+}
+const ARCH={
+ rule:{name:'Rule follower',col:'--law',k:.75,b:.05,h:.15,gain:.2,loss:1,vic:.6,ok:.5,copy:0},
+ thrill:{name:'Thrill seeker',col:'--bul',k:.6,b:.4,h:.05,gain:1,loss:.3,vic:.2,ok:.5,copy:0},
+ worry:{name:'Worrier',col:'--tim',k:.65,b:.02,h:.45,gain:.1,loss:1,vic:1,ok:.3,copy:0},
+ copy:{name:'Copycat',col:'--snk',k:.6,b:.15,h:.2,gain:.5,loss:.5,vic:.5,ok:.5,copy:.15}
+};
+const AK=Object.keys(ARCH),clamp=x=>Math.max(0,Math.min(1,x));
+function newTraj(T){const o={sessions:0,T,top:{}};for(const a of AK)o[a]={b:new Float64Array(T),h:new Float64Array(T),k:new Float64Array(T),pts:new Float64Array(T)};return o;}
+function playSession(P,G,deck){
+  const kids=AK.map(a=>({a,k:ARCH[a].k,b:ARCH[a].b,h:ARCH[a].h,tot:0})),out=[];
+  const al=P.adapt,gs=Math.min(2,P.steal/P.go),ls=Math.min(2,(Math.abs(P.crash)+Math.abs(P.caught))/(7*P.go)),S=newStats();
+  for(let g=0;g<G;g++){
+    const seat=kids.slice();for(let i=3;i>0;i--){const j=Math.floor(Math.random()*(i+1));[seat[i],seat[j]]=[seat[j],seat[i]];}
+    const brakes=[P.brakes,P.brakes,P.brakes,P.brakes],c0=P.startChips||0,chips=[c0,c0,c0,c0],susp=new Set(),Q={...P,susp,startChips:0};
+    for(let r=0;r<P.rounds;r++){
+      if(c0)seat.forEach((K,p)=>{if(chips[p]<=0&&!susp.has(p)){susp.add(p);K.susp=(K.susp||0)+1;}});
+      const sc=[0,0,0,0],ev=[[],[],[],[]];
+      const decide=(p,e,pat)=>{const K=seat[p],sees=Math.random()<K.k?e:!e;return sees?Math.random()>=K.h:Math.random()<K.b*(pat?.2:1);};
+      playRound(seat.map(k=>k.a),brakes,sc,S,Q,deck,decide,ev);
+      if(c0)for(let p=0;p<4;p++){const nc=Math.max(0,chips[p]+sc[p]);sc[p]=nc-chips[p];chips[p]=nc;}
+      seat.forEach((K,p)=>{const A=ARCH[K.a];K.tot+=sc[p];K.last=sc[p];
+        for(const x of ev[p]){
+          if(x==='steal')K.b+=al*A.gain*gs*(1-K.b);
+          else if(x==='fault'){K.b-=al*A.loss*ls*K.b;K.k+=al*.6*(1-K.k);}
+          else if(x==='victim')K.h+=al*A.vic*(1-K.h);
+          else if(x==='near')K.h+=al*A.vic*.5*(1-K.h);
+          else if(x==='ok')K.h-=al*A.ok*K.h;
+          else if(x==='wait'&&P.forfeit)K.h-=al*.3*K.h;
+        }
+        K.k+=al*.4*(1-K.k);});
+      for(const K of kids)if(ARCH[K.a].copy){const L=kids.filter(o=>o!==K).sort((x,y)=>y.tot-x.tot)[0],c=ARCH[K.a].copy;K.b+=c*(L.b-K.b);K.h+=c*(L.h-K.h);}
+      for(const K of kids){K.b=clamp(K.b);K.h=clamp(K.h);K.k=clamp(K.k);}
+      out.push(kids.map(K=>({a:K.a,b:K.b,h:K.h,k:K.k,pts:K.last})));
+    }
+  }
+  const best=Math.max(...kids.map(K=>K.tot));
+  return{steps:out,winners:kids.filter(K=>K.tot===best).map(K=>K.a),susp:kids.filter(K=>K.susp).map(K=>K.a)};
+}
+function addSession(Tr,res){Tr.sessions++;res.steps.forEach((row,t)=>row.forEach(x=>{const o=Tr[x.a];o.b[t]+=x.b;o.h[t]+=x.h;o.k[t]+=x.k;o.pts[t]+=x.pts;}));for(const a of res.winners)Tr.top[a]=(Tr.top[a]||0)+1/res.winners.length;Tr.susp=Tr.susp||{};for(const a of res.susp)Tr.susp[a]=(Tr.susp[a]||0)+1;}
+
+const NAMES={lawful:'Lawful',timid:'Timid',bully:'Bully',sneaky:'Sneaky'};
+const COL={lawful:'--law',timid:'--tim',bully:'--bul',sneaky:'--snk'};
+const DEFS={
+ deck:[['cars','Car cards per direction (left, straight, right)',0,20,1,15],['arr','Arrival numbers on car cards (1 up to this)',2,6,1,5],['empty','Empty lane cards',0,12,1,6],['ped','Pedestrian cards',0,12,1,3],['patrol','Patrol car cards',0,12,1,3]],
+ score:[['go','Going on your turn',1,4,1,2],['steal','Successful steal',0,4,1,1],['caught','Caught by a brake',-12,0,1,-4],['crash','Crash, driver at fault',-20,0,1,-10],['victim','Crash, driver who was hit',-10,0,1,-2],['police','Any steal with a patrol car present',-20,0,1,-12],['pedPen','Going through a pedestrian',-20,0,1,-12],['guard','Crossing guard correct call',0,4,1,1],['startChips','Starting chips (0 = no limit, scores can go negative)',0,60,5,30],['brakes','Brake cards per player',0,5,1,2],['rounds','Rounds per game',3,20,1,10]],
+ bots:[['timid','Timid: chance to hesitate on its turn (%)',0,100,5,30],['sneaky','Sneaky: chance to try a steal (%)',0,100,5,30],['guardAcc','Crossing guard accuracy (%)',0,100,5,80]]
+};
+const SEATS0=['lawful','timid','bully','sneaky'];
+const $=id=>document.getElementById(id);
+const fmt=v=>(v>0&&Number.isInteger(v)?'+':'')+v;
+for(const g in DEFS)$(g).innerHTML=DEFS[g].map(([k,l,mn,mx,st,d])=>`<div class="sl"><label for="p-${k}">${l}</label><input type="range" id="p-${k}" min="${mn}" max="${mx}" step="${st}" value="${d}"><output id="o-${k}"></output></div>`).join('');
+$('seats').innerHTML=[0,1,2,3].map(i=>`<div class="seat"><label for="s-${i}">Seat ${i+1}</label><select id="s-${i}">${Object.keys(NAMES).map(n=>`<option value="${n}"${n===SEATS0[i]?' selected':''}>${NAMES[n]}</option>`).join('')}</select></div>`).join('');
+let saved=null;try{saved=JSON.parse(localStorage.getItem('rowsim3')||'null');}catch(e){}
+if(saved){for(const g in DEFS)for(const [k] of DEFS[g]){if(saved[k]!==undefined)$('p-'+k).value=saved[k];}
+ if(saved.seats)saved.seats.forEach((s,i)=>{if(NAMES[s])$('s-'+i).value=s;});if(saved.forfeit!==undefined)$('forfeit').checked=saved.forfeit;if(saved.tiles!==undefined)$('tiles').checked=saved.tiles;}
+function readP(){
+ const P={};for(const g in DEFS)for(const [k] of DEFS[g]){P[k]=+$('p-'+k).value;$('o-'+k).textContent=g==='score'&&!['brakes','rounds','startChips'].includes(k)?fmt(P[k]):P[k];}
+ P.seats=[0,1,2,3].map(i=>$('s-'+i).value);P.forfeit=$('forfeit').checked;P.tiles=$('tiles').checked;
+ try{localStorage.setItem('rowsim3',JSON.stringify(P));}catch(e){}
+ P.timid/=100;P.sneaky/=100;P.guardAcc/=100;return P;
+}
+let P,S,deck,running=true,lo=Infinity,hi=-Infinity;
+function restart(){
+ P=readP();S=newStats();deck=buildDeck(P);lo=Infinity;hi=-Infinity;
+ const n=deck.length,cars=3*P.cars+P.patrol;
+ $('decknote').textContent=`${n} cards. Chance all four lanes have a car: ${n>=4?Math.round(100*[0,1,2,3].reduce((a,i)=>a*(cars-i)/(n-i),1)):0}% (exact).`;
+ $('warn').textContent=n<4?'The deck needs at least 4 cards.':'';
+ const kinds=[...new Set(P.seats)];
+ $('lg').innerHTML=kinds.map(k=>`<span><b style="background:var(${COL[k]})"></b>${NAMES[k]}</span>`).join('')+'<span>Dashed line: average</span>';
+ draw();panel();if(typeof krestart==='function')krestart();
+}
+let tmr;document.querySelectorAll('.cfg input,.cfg select').forEach(el=>el.addEventListener('input',()=>{readP();clearTimeout(tmr);tmr=setTimeout(restart,150);}));
+$('defaults').onclick=()=>{for(const g in DEFS)for(const [k,,,,,d] of DEFS[g])$('p-'+k).value=d;SEATS0.forEach((s,i)=>$('s-'+i).value=s);$('forfeit').checked=true;$('tiles').checked=true;restart();};
+$('play').onclick=()=>{running=!running;$('play').textContent=running?'Pause':'Play';if(running)loop();};
+$('reset').onclick=restart;
+const cv=$('cv'),cx=cv.getContext('2d');
+const probe=document.createElement('i');probe.style.display='none';document.body.appendChild(probe);
+const css=v=>{probe.style.color=`var(${v})`;return getComputedStyle(probe).color;};
+function draw(){
+ const r=cv.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width,H=r.height;
+ if(!W)return;cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cx.clearRect(0,0,W,H);
+ const kinds=[...new Set(P.seats)],mut=css('--mut'),line=css('--line');
+ const L=14,R=14,T=16,B=30,pw=W-L-R,ph=H-T-B;
+ cx.font='13px Overpass,system-ui,sans-serif';cx.fillStyle=mut;
+ if(!S.games){cx.textAlign='center';cx.fillText('Starting…',W/2,H/2);return;}
+ const a=Math.min(lo,0),b=Math.max(hi,5),span=b-a+1,bw=pw/span;
+ let ymax=0;const dens={};
+ for(const k of kinds){const h=S.hist[k]||{},n=S.seatN[k]||1;dens[k]={};for(const s in h){const v=h[s]/n;dens[k][s]=v;if(v>ymax)ymax=v;}}
+ cx.strokeStyle=line;cx.lineWidth=1;cx.beginPath();cx.moveTo(L,T+ph+.5);cx.lineTo(L+pw,T+ph+.5);cx.stroke();
+ const step=span>60?20:span>30?10:5;cx.textAlign='center';
+ for(let s=Math.ceil(a/step)*step;s<=b;s+=step){const x=L+(s-a+.5)*bw;cx.fillStyle=mut;cx.fillText(s===0?'0':fmt(s),x,H-10);cx.strokeStyle=line;cx.beginPath();cx.moveTo(x+.5,T+ph);cx.lineTo(x+.5,T+ph+4);cx.stroke();}
+ if(W>420){cx.textAlign='right';cx.fillText('final score →',L+pw,T+ph-6);}
+ for(const k of kinds){
+  const c=css(COL[k]);cx.beginPath();cx.moveTo(L,T+ph);
+  for(let s=a;s<=b;s++){const y=T+ph-(dens[k][s]||0)/ymax*ph,x=L+(s-a)*bw;cx.lineTo(x,y);cx.lineTo(x+bw,y);}
+  cx.lineTo(L+pw,T+ph);cx.closePath();cx.globalAlpha=.16;cx.fillStyle=c;cx.fill();cx.globalAlpha=1;cx.strokeStyle=c;cx.lineWidth=2;cx.stroke();
+  const h=S.hist[k]||{};let t=0,n=0;for(const s in h){t+=s*h[s];n+=h[s];}
+  if(n){const x=L+(t/n-a+.5)*bw;cx.setLineDash([4,4]);cx.beginPath();cx.moveTo(x,T);cx.lineTo(x,T+ph);cx.stroke();cx.setLineDash([]);}
+ }
+}
+function panel(){
+ const g=S.games||1,rd=S.rounds||1,kinds=[...new Set(P.seats)];
+ const st=[['Games played',S.games.toLocaleString()],['Rounds with 4 cars',Math.round(100*S.full/rd)+'%'],['Rounds that deadlock',(100*S.deadlock/rd).toFixed(1)+'%'],['Crashes per game',(S.crash/g).toFixed(2)],['Steals per game',(S.steal/g).toFixed(2)],['Caught by a brake, per game',(S.caught/g).toFixed(2)],['Licenses suspended per game',((S.susp||0)/g).toFixed(2)]];
+ $('stats').innerHTML=st.map(([l,v])=>`<div class="st"><span>${l}</span><strong>${v}</strong></div>`).join('');
+ $('rows').innerHTML=kinds.map(k=>{
+  const n=S.seatN[k]||0,w=n?S.wins[k]/n*100:0,h=S.hist[k]||{};let t=0;for(const s in h)t+=s*h[s];
+  const dr=S.drvRounds[k]?(S.drvPts[k]/S.drvRounds[k]).toFixed(2):'–',gr=S.guardRounds[k]?(S.guardPts[k]/S.guardRounds[k]).toFixed(2):'–';
+  return `<div class="row"><div class="h"><span>${NAMES[k]}</span><span>wins ${w.toFixed(0)}% · avg ${n?(t/n).toFixed(1):'–'}</span></div><div class="bar"><i style="width:${w}%;background:var(${COL[k]})"></i></div><div class="s">Chips per round: driving ${dr}, as crossing guard ${gr}${S.suspBy&&S.suspBy[k]?` · suspended in ${Math.round(100*S.suspBy[k]/n)}% of games`:''}</div></div>`;}).join('');
+}
+const CAP=20000;
+function loop(){
+ if(!running)return;
+ if(deck.length>=4&&S.games<CAP){const n=+$('speed').value;for(let i=0;i<n;i++)playGame(P,S,deck);
+  for(const k in S.hist)for(const s in S.hist[k]){const v=+s;if(v<lo)lo=v;if(v>hi)hi=v;}
+  draw();panel();}
+ if(S.games>=CAP){running=false;$('play').textContent='Play';$('warn').textContent=`Stopped at ${CAP.toLocaleString()} games. Restart to run again.`;return;}
+ requestAnimationFrame(loop);
+}
+const ro=new ResizeObserver(()=>{if(P)draw();});ro.observe(cv);
+const KDESC={rule:'Knows the rules best. Shrugs off small wins, hates getting in trouble.',thrill:'Chases the win. Remembers a successful steal far more than a crash.',worry:'Rarely steals and often freezes. One close call makes it worse; smooth turns build confidence.',copy:'Learns mostly by watching. Drifts toward whoever is winning.'};
+let KT=null,kdeck,krun=true,KCAP=2000;
+const kv=id=>+$(id).value;
+function krestart(){$('o-adapt').textContent=kv('p-adapt')<=0?'none':kv('p-adapt')<0.05?'slow':kv('p-adapt')<0.12?'medium':'fast';$('o-kgames').textContent=kv('p-kgames');
+ KT=newTraj(kv('p-kgames')*P.rounds);kdeck=buildDeck(P);kdraw();kpanel();}
+function kdraw(){
+ const c=$('kcv'),x=c.getContext('2d'),r=c.getBoundingClientRect(),dpr=window.devicePixelRatio||1,W=r.width,H=r.height;if(!W||!KT)return;
+ c.width=W*dpr;c.height=H*dpr;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ const m=$('kmet').value,n=KT.sessions,T=KT.T,mut=css('--mut'),line=css('--line'),L=40,R=12,Tp=14,B=30,pw=W-L-R,ph=H-Tp-B;
+ x.font='13px Overpass,system-ui,sans-serif';x.fillStyle=mut;
+ if(!n){x.textAlign='center';x.fillText('Starting…',W/2,H/2);return;}
+ const ser={};let y0=0,y1=1;
+ for(const a of AK){let v=Array.from(KT[a][m],z=>z/n);if(m==='pts'){v=v.map((_,i)=>{let s=0,c2=0;for(let j=Math.max(0,i-4);j<=Math.min(T-1,i+4);j++){s+=v[j];c2++;}return s/c2;});}ser[a]=v;}
+ if(m==='pts'){y0=Math.min(0,...AK.map(a=>Math.min(...ser[a])));y1=Math.max(1,...AK.map(a=>Math.max(...ser[a])));}
+ const Y=v=>Tp+ph-(v-y0)/(y1-y0)*ph,X=i=>L+(T>1?i/(T-1):0)*pw;
+ x.textAlign='right';const ticks=m==='pts'?[y0,0,y1]:[0,.5,1];
+ for(const tv of [...new Set(ticks)]){x.strokeStyle=line;x.lineWidth=1;x.beginPath();x.moveTo(L,Y(tv)+.5);x.lineTo(L+pw,Y(tv)+.5);x.stroke();x.fillStyle=mut;x.fillText(m==='pts'?(Math.round(tv*10)/10).toString():Math.round(tv*100)+'%',L-6,Y(tv)+4);}
+ x.textAlign='center';const G=kv('p-kgames');
+ for(let g=0;g<=G;g++){if(G>10&&g%5)continue;const i=Math.min(T-1,g*P.rounds);if(g&&g<G){x.strokeStyle=line;x.setLineDash([2,4]);x.beginPath();x.moveTo(X(i),Tp);x.lineTo(X(i),Tp+ph);x.stroke();x.setLineDash([]);}}
+ x.fillStyle=mut;x.fillText('round 1',L+22,H-10);x.textAlign='right';x.fillText('round '+T,L+pw,H-10);
+ if(W>420&&G>1){x.textAlign='center';x.fillText('dotted lines: new game',L+pw/2,H-10);}
+ for(const a of AK){x.strokeStyle=css(ARCH[a].col);x.lineWidth=2.5;x.beginPath();ser[a].forEach((v,i)=>i?x.lineTo(X(i),Y(v)):x.moveTo(X(i),Y(v)));x.stroke();}
+}
+function kpanel(){
+ const n=KT.sessions,T=KT.T,p=v=>Math.round(v*100)+'%';
+ $('kn').textContent=n?n.toLocaleString()+' sessions':'';
+ $('karch').innerHTML=AK.map(a=>{const o=KT[a],A=ARCH[a];const f=(arr)=>n?`${p(arr[0]/n)} → ${p(arr[T-1]/n)}`:'–';
+  return `<div class="arch"><div class="h"><span><b style="background:var(${A.col})"></b>${A.name}</span><span>top scorer ${n?Math.round(100*(KT.top[a]||0)/n):0}%${P.startChips&&n?` · suspended ${Math.round(100*((KT.susp||{})[a]||0)/n)}%`:''}</span></div><p>${KDESC[a]}</p><p class="d">Steals ${f(o.b)} · hesitates ${f(o.h)} · reads it right ${f(o.k)}</p></div>`;}).join('');
+}
+function kloop(){if(!krun)return;
+ if(KT&&KT.sessions<KCAP&&kdeck.length>=4){const G=kv('p-kgames'),n=Math.max(1,Math.round(+$('speed').value/G/4));for(let i=0;i<n;i++)addSession(KT,playSession({...P,adapt:kv('p-adapt')},G,kdeck));kdraw();kpanel();}
+ if(KT&&KT.sessions>=KCAP){krun=false;$('kplay').textContent='Play';return;}
+ requestAnimationFrame(kloop);}
+$('kplay').onclick=()=>{if(KT.sessions>=KCAP)krestart();krun=!krun;$('kplay').textContent=krun?'Pause':'Play';if(krun)kloop();};
+$('kreset').onclick=krestart;$('kmet').onchange=kdraw;
+let ktm;for(const id of ['p-adapt','p-kgames'])$(id).addEventListener('input',()=>{clearTimeout(ktm);ktm=setTimeout(krestart,150);});
+const kro=new ResizeObserver(()=>kdraw());kro.observe($('kcv'));
+restart();loop();kloop();
+}
+</script>
+</body></html>
