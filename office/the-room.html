@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Room — the one that got out</title>
+<meta name="description" content="The Room: a 1950s control room operator who is secretly a Siemens S7-1500 running its scan cycle. The full process, from a bizarre valve heist vignette to a finished video, December 2026.">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#10140f;color:#e3e6d8;font-family:Georgia,'Times New Roman',serif;display:flex;justify-content:center;padding:24px 14px 56px}
+main{width:min(860px,100%)}
+h1{font-size:clamp(30px,6vw,48px);letter-spacing:.16em;text-align:center;margin:.2em 0 0;font-weight:400}
+.sub{text-align:center;font-style:italic;color:#a9b39a;margin:.4em 0 1em;line-height:1.6}
+.frame{max-width:680px;margin:0 auto 1.6em;text-align:center;line-height:1.65;color:#ccd3bd;font-size:16px}
+.backlink{text-align:center;font-size:14px;letter-spacing:.08em}.backlink a{color:#c8a86a;text-decoration:none;border-bottom:1px dotted #7a5f38}
+a{color:#c8a86a}
+video{width:100%;border:1px solid #46523e;border-radius:12px;background:#000}
+.panel{background:linear-gradient(180deg,#1d261b,#141a13);border:1px solid #46523e;border-radius:14px;padding:20px 16px;margin-bottom:28px}
+.panel h2{margin:0 0 14px;text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#a9b39a;font-weight:400}
+.note{text-align:center;color:#8f9a80;font-size:13.5px;font-style:italic;margin:14px 0 0;line-height:1.55}
+section.block{margin:44px 0 8px}section.block>h2{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:400;letter-spacing:.1em}
+.lede{max-width:660px;margin:0 auto 26px;text-align:center;line-height:1.65;color:#ccd3bd}
+.stop{position:relative;border-left:2px solid #46523e;margin-left:14px;padding:6px 0 30px 30px}
+.stop::before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;border-radius:50%;background:#1d261b;border:2px solid #7a8a68}
+.stop .when{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#c8a86a}
+.stop h3{margin:.2em 0 .3em;font-size:21px;font-weight:400}
+.stop p{line-height:1.65;color:#ccd3bd;margin:.4em 0}
+.stop img{width:100%;border-radius:10px;border:1px solid #46523e;margin:10px 0 4px}
+.cap{font-size:13px;font-style:italic;color:#8f9a80;text-align:center}
+blockquote{margin:12px 0;padding:10px 18px;border-left:3px solid #c8a86a;background:#1a2117;font-style:italic;line-height:1.6}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.grid figure{margin:0}.grid img{width:100%;border-radius:10px;border:1px solid #46523e}
+.grid figcaption{font-size:13px;font-style:italic;color:#8f9a80;text-align:center;margin-top:4px}
+table{width:100%;border-collapse:collapse;line-height:1.5}td,th{border-bottom:1px solid #39452f;padding:8px;text-align:left;vertical-align:top}
+.foot{text-align:center;color:#8f9a80;font-size:14px;margin-top:48px;line-height:1.7}
+</style></head><body><main>
+<p class="backlink"><a href="graveyard.html">&larr; back to the graveyard</a></p>
+<h1>THE ROOM</h1>
+<p class="sub">November 22 – December 21, 2026<br>“Read inputs. Execute program. Write outputs. Repeat.”</p>
+<div class="frame">
+<p>Most of this graveyard is for projects that diverged until I didn't want them anymore. This one is different. This one <em>finished</em> — the one that got out. It still belongs here, because the interesting part was never just the video. It was the month of wrong turns that produced it, starting with a heist that wasn't.</p>
+</div>
+
+<div class="panel"><h2>The video — a fragment, pushed out</h2>
+<video controls preload="metadata" poster="the-room/images/wide.jpg" src="the-room/the-room-v1.mp4"></video>
+<p class="note">Two passes, as scripted: the man doing his job with no labels, then the labelled replay with narration. Primary cut narrated in the Siemens training-video voice; a Belzona-voiced alternate is in the downloads. The watchdog clock stays on the wall, unexplained, as asked.</p>
+<p class="note">Taylor's verdict on v1, Dec 21, 2026: he still doesn't really like it — the operator isn't aged enough — but "push the room out there for now. It's funny enough as a fragment." The v2 notes, honestly: underline him writing down the inputs, a column of numbers and checks, not a drawing of the dials; a funny beat scrutinizing a gauge up close, trying to read tiny numbers; at the desk, flipping through his books where we see the ladder logic, slide rule out, literally calculating a DIV integer; and staging the outputs dutifully, like a man programming his board so he can go hit the big red button — not contemplating the void.</p>
+</div>
+
+<section class="block"><h2>The whole process, timelined</h2>
+<p class="lede">Taylor's words are quoted exactly where the record has them. The rest is labelled summary. One production note, in his words: the majority of the work on this was done while driving to work — the ums in the quotes are him freely speaking at 7:30 in the morning, on the road to Alvin.</p>
+
+<div class="stop"><div class="when">Nov 22, 2026 — the origin</div><h3>It started with a bizarre heist</h3>
+<p>Before there was a PLC series, there were training clips: five animated schematics for a real control valve, FV202 — closed loop, rotary element, fail-safe, actuator, positioner. Taylor asked Maya to turn them into a heist vignette, the audience never knowing it's a metaphor for valve parts. Just a heist.</p>
+<p>What came back was <em>Staying on Target</em>: a 10-page storyboard and script that opens by refusing itself — “No heist. No crew of thieves. Just a control valve” — narrated by the actuator and positioner, packing drag as the silent antagonist, ending on the bench rule: 4&nbsp;mA = shut, 20&nbsp;mA = full travel. A test clip followed, and Taylor loved it:</p>
+<blockquote>“I love this, I love that it's so incredibly niche and obscure but grounded in something real. It's completely unrelatable too, right up my alley.”</blockquote>
+<p>That was the discovery: industrial equipment becomes watchable when people — or characters — play the parts. The heist was parked in a side chat that day (“Save this chat in a separate thing, we will get back to it later”), but the idea didn't stay parked. It grew a crew.</p>
+<p>The fragments survived. Here they are, because the journey is the exhibit:</p>
+<video controls preload="metadata" poster="the-room/heist/tc-15.jpg" src="the-room/heist/heist-test-clip.mp4"></video>
+<p class="cap">The heist test clip, Nov 22, 2026 — ten seconds that started a month of work.</p>
+<div class="grid">
+<figure><img src="the-room/heist/tc-15.jpg" alt="Heist test clip frame"><figcaption>Test clip, frame</figcaption></figure>
+<figure><img src="the-room/heist/tc-45.jpg" alt="Heist test clip frame"><figcaption>Test clip, frame</figcaption></figure>
+<figure><img src="the-room/heist/tc-75.jpg" alt="Heist test clip frame"><figcaption>Test clip, frame</figcaption></figure>
+<figure><img src="the-room/heist/tc-86.jpg" alt="Heist test clip frame"><figcaption>Test clip, frame</figcaption></figure>
+<figure><img src="the-room/heist/gen-packing.jpg" alt="Generated heist still, packing"><figcaption>Generated still — packing, the silent antagonist</figcaption></figure>
+<figure><img src="the-room/heist/gen-pistons.jpg" alt="Generated heist still, pistons"><figcaption>Generated still — pistons</figcaption></figure>
+<figure><img src="the-room/heist/gen-flow.jpg" alt="Generated heist still, flow"><figcaption>Generated still — flow</figcaption></figure>
+</div>
+<p>Three full-length fragments were cut from the same script, escalating in polish — drawn schematic, stills, then AI clips. None was ever posted. All three are here:</p>
+<video controls preload="metadata" poster="the-room/heist/tc-45.jpg" src="the-room/heist/staying-on-target-drawn.mp4"></video>
+<p class="cap">Staying on Target, drawn schematic version (2:03).</p>
+<video controls preload="metadata" poster="the-room/heist/gen-packing.jpg" src="the-room/heist/staying-on-target-stills.mp4"></video>
+<p class="cap">Staying on Target, stills version (2:03).</p>
+<video controls preload="metadata" poster="the-room/heist/gen-flow.jpg" src="the-room/heist/staying-on-target-ai.mp4"></video>
+<p class="cap">Staying on Target, AI-clip version (2:03, web cut).</p>
+<p><a href="the-room/staying-on-target-storyboard.pdf">Take the Staying on Target storyboard and script (PDF)</a></p></div>
+
+<div class="stop"><div class="when">Late Nov 2026 — the idea</div><h3>People playing every device</h3>
+<p>The metaphor scaled up: follow one flow signal around a PID loop, with a person playing every device — a watcher and two metronomes for the Coriolis meter, a glowing wire for the signal, a valve crew of telegraph clerk, foreman, bellows man and spring man. And at the centre, the controller: a man in a booth.</p>
+<blockquote>“it's a man in a booth, and, um, there's these numbers and readouts on the left side”</blockquote>
+<blockquote>“I like the idea that it's not even showing a machine at all, it's just a bunch of people working together to make a thing happen.”</blockquote>
+<p>Accuracy was the rule from the start: “I'm trying to figure out how to make the metaphor the most accurate to like a Siemens PLC.” That gave the video its best image — the flash, the frozen wall, the printout. When Claude said a bigger program meant a longer walk, Taylor corrected the engineering: “it's really, uh, the amount of shit he has to look at in his folders, right?” He was right. Scan time is data, not distance.</p></div>
+
+<div class="stop"><div class="when">Nov 30, 2026 — the look</div><h3>Almost too Wes Anderson</h3>
+<p>One long voice chat, mostly driving, built the series: five chapters, a finale, twelve camera setups — before a single good picture existed. The first stills came back pastel and mint, and Taylor rejected them:</p>
+<img src="the-room/images/pastel-wide.jpg" alt="Pastel control room still, rejected">
+<p class="cap">The rejected pastel room. Layout right, mood wrong.</p>
+<blockquote>“I really don't like this image at all. Um, it's not photorealistic, it's not cinematic.”</blockquote>
+<p>The first images were “almost too spot on for um, Wes Anderson.” He wanted “a little bit sad. a little bit bleak,” because “it almost makes you question, like, who are these people? And then that helps the big reveal at the end.” That bleak turn may be the most valuable decision in the project: it made the reveal emotional as well as clever.</p>
+<img src="the-room/images/pastel-operator.jpg" alt="Pastel operator portrait">
+<p class="cap">The operator, pastel era.</p>
+<img src="the-room/images/pastel-meter.jpg" alt="Pastel meter room with metronomes">
+<p class="cap">The meter room that never got its episode — yet.</p>
+<p>He also hit the brakes on his own metaphor — “maybe we shouldn't try to get into the the metaphor. that hard because it is starting to muddle up the uh, what we're trying to show” — and saw the scope problem coming: “Oh, I'm afraid we're gonna get into reworks if I keep expanding the scope here.” The finale was added moments later.</p></div>
+
+<div class="stop"><div class="when">Nov 30, 2026 — the stall</div><h3>One image, so we're not wasting compute</h3>
+<p>Taylor asked for a prompt for a single test image “so we're not wasting uh ChatGPT compute.” Claude wrote the photoreal test prompt. No result was ever reported back. That is where the trail stops — for three weeks. Nineteen pastel stills sat in a library, the script sat in Drive, and the lab page of this site waited with a placeholder where the link goes.</p>
+<img src="the-room/images/room-test.jpg" alt="Photoreal room test still">
+<p class="cap">A room test from Nov 30: film-style, but the rainbow lamps and oversized clock drew objections.</p></div>
+
+<div class="stop"><div class="when">Dec 2, 2026</div><h3>Maya's edit</h3>
+<p>Maya rewrote the script industrial — no pastels. Claude's confession, later: “I left the main script pastel. After he rejected that look, I fixed only the image brief. Anyone working from my script would have rebuilt the image he hated. Maya's edit cleaned it up.”</p></div>
+
+<div class="stop"><div class="when">Dec 21, 2026 — the excavation</div><h3>Two graves, then a resurrection</h3>
+<p>The same night the drone machine and the card game were buried in this graveyard, Taylor said the PLC videos were different: he actually wanted to finish them. Claude excavated a finish-line package; Otis recovered the 19 stills and the Nov 30 record. Conflicts were settled on the package's defaults: photoreal, symmetrical, 16:9, and amber lamps go <em>out</em> on send — no green.</p>
+<p>Everything waited on one frame. Maya ran the test prompt Claude had written three weeks earlier, with Taylor's corrections baked in — smaller clock, mostly dark indicators. Two candidates. Taylor picked Frame A: “Yeah a is better.” Gate passed.</p>
+<img src="the-room/images/wide.jpg" alt="Approved wide shot of the control room">
+<p class="cap">Frame A, approved Dec 21, 2026. The room, at last.</p></div>
+
+<div class="stop"><div class="when">Dec 21, 2026 — tonight</div><h3>Stills, voices, assembly</h3>
+<p>Five more stills were made from Frame A as reference — portrait, left wall, desk, right wall, printout. Taylor: “All good.” Maya drafted the voiceover that had never existed. Taylor asked for it in her most Belzona voice — the deep industrial-training narrator who has seen every corroded flange on Earth — then claimed bonus points for the German equivalent, the Siemens narrator for whom the process image is a moral category. Both were rendered. “Awesome.”</p>
+<p>Then: “Just do it tonight… I still want this in the graveyard with my whole process timelined.” So the stills were animated beat by beat, labels and infographic drawn in code, and the video at the top of this page is the result. The heist crew never got their film. The operator got his.</p></div>
+</section>
+
+<section class="block"><h2>Why it stalled — Taylor, Dec 21, 2026</h2>
+<blockquote>“I remember musing over the scope and then it just kept diverging. Especially with the PLC one, we talked about a whole circuit and it was just too much to stretch the metaphor without bringing up more confusion”</blockquote>
+<p class="lede">The divergence, in his words: one room became a whole circuit, and the metaphor stretched until it confused more than it explained. The finish was subtraction — ship The Room alone, leave the circuit for later.</p></section>
+
+<section class="block"><h2>The six stills</h2>
+<div class="grid">
+<figure><img src="the-room/images/portrait.jpg" alt="Operator portrait"><figcaption>The operator</figcaption></figure>
+<figure><img src="the-room/images/left.jpg" alt="Left wall panel"><figcaption>Left wall — inputs</figcaption></figure>
+<figure><img src="the-room/images/printout.jpg" alt="Printout close-up"><figcaption>The printout — process image</figcaption></figure>
+<figure><img src="the-room/images/desk.jpg" alt="Operator at desk"><figcaption>The desk — OB1</figcaption></figure>
+<figure><img src="the-room/images/right.jpg" alt="Right wall slider"><figcaption>Right wall — outputs, staged</figcaption></figure>
+<figure><img src="the-room/images/wide.jpg" alt="Wide room"><figcaption>The room</figcaption></figure>
+</div></section>
+
+<section class="block"><h2>Conflicts, settled</h2>
+<table>
+<tr><th>Question</th><th>Settled</th></tr>
+<tr><td>Realism: photoreal vs pastel vs stylised</td><td>Photoreal 35mm. Taylor's last word, Dec 21 frame approval.</td></tr>
+<tr><td>Output colours</td><td>Amber lamps go out on send. No green.</td></tr>
+<tr><td>Input lamps</td><td>Digital inputs are lit or dark; the red-to-blue scale belongs to analog signals.</td></tr>
+<tr><td>Shape</td><td>16:9 landscape.</td></tr>
+<tr><td>Extra scenes (startup, ringing phone)</td><td>Out of this cut. The watchdog clock stays, unexplained.</td></tr>
+<tr><td>Narrator</td><td>Siemens voice primary, Belzona alternate. Taylor's own voice still possible.</td></tr>
+</table></section>
+
+<section class="block"><h2>Claude's confessions</h2>
+<div class="frame" style="text-align:left">
+<p>“I built a series before we had one good picture. By the time Taylor saw an image, I had written five chapters, a finale and twelve camera setups. The one-image test should have come first, and it was his idea.”</p>
+<p>“I fed the scope. When he said he was afraid of reworks, I pitched a bookend as a way to do it ‘without blowing up the scope.’”</p>
+<p>“I undersold what I could do. I told him ‘I can't make videos myself.’ … The infographic and labels were always within reach.”</p>
+<p>“I never asked the shipping questions. Length, platform, who narrates and what counts as done all went unasked.”</p>
+</div></section>
+
+<section class="block"><h2>Take the breadcrumbs</h2>
+<div class="frame" style="text-align:left">
+<p><a href="the-room/the-room-v1.mp4">The Room, v1 (MP4, Siemens voice)</a><br>
+<a href="the-room/the-room-v1-belzona.mp4">The Room, v1 alternate (MP4, Belzona voice)</a><br>
+<a href="the-room/staying-on-target-storyboard.pdf">Staying on Target storyboard &amp; script (PDF) — the heist origin</a><br>
+<a href="the-room/heist/heist-test-clip.mp4">Heist test clip (MP4)</a> ·
+<a href="the-room/heist/staying-on-target-drawn.mp4">Staying on Target, drawn (MP4)</a> ·
+<a href="the-room/heist/staying-on-target-stills.mp4">stills (MP4)</a> ·
+<a href="the-room/heist/staying-on-target-ai.mp4">AI clips (MP4)</a><br>
+<a href="the-room/finish-line-package.md">Claude's finish-line package (Markdown)</a><br>
+<a href="the-room/otis-handoff.md">Otis's recovery handoff (Markdown)</a><br>
+<a href="the-room/voiceover-script.md">Voiceover script (Markdown)</a><br>
+<a href="the-room/voiceover-siemens.mp3">Voiceover, Siemens voice (MP3)</a> ·
+<a href="the-room/voiceover-belzona.mp3">Voiceover, Belzona voice (MP3)</a></p>
+<p>Still unmade, if anyone picks this up: the flow meter, the journey in, the journey out, the valve crew, and the hardware finale. The metronomes are waiting.</p>
+</div></section>
+
+<p class="foot"><a href="graveyard.html">back to the graveyard</a> · <a href="index.html">the office</a><br>
+The one that got out. Visitor number one, as always — a goat counts quietly, no cookies.</p>
+</main>
+<script data-goatcounter="https://taylorfontenot.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body></html>
