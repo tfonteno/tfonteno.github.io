@@ -1,0 +1,814 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Drone Machine — the journey, playable</title>
+<meta name="description" content="The drone machine: a Raspberry Pi, six knobs, and music that never repeats. A ten-stop listening walk through the real code, six playable knobs, the prompt-as-instrument story, and all 44 original SuperCollider files.">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#14100d;color:#e8dcc8;font-family:Georgia,'Times New Roman',serif;display:flex;justify-content:center;padding:24px 14px 56px}
+main{width:min(860px,100%)}
+h1{font-size:clamp(28px,6vw,46px);letter-spacing:.14em;text-align:center;margin:.2em 0 0;font-weight:400}
+.sub{text-align:center;font-style:italic;color:#b7a888;margin:.4em 0 1em;line-height:1.6}
+.frame{max-width:680px;margin:0 auto 1.6em;text-align:center;line-height:1.65;color:#d8c9a9;font-size:16px}
+.frame em{color:#f0d9a8}
+.panel{background:linear-gradient(180deg,#2b2118,#1e1712);border:1px solid #57452e;border-radius:14px;padding:20px 16px 16px;box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,220,170,.12);margin-bottom:28px}
+.panel h2{margin:0 0 14px;text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#b7a888;font-weight:400}
+.knobs{display:grid;grid-template-columns:repeat(3,1fr);gap:18px 8px}
+@media(min-width:640px){.knobs{grid-template-columns:repeat(6,1fr)}}
+.knobwrap{text-align:center;user-select:none;-webkit-user-select:none;touch-action:none}
+.knob{width:70px;height:70px;margin:0 auto;border-radius:50%;position:relative;cursor:ns-resize;
+background:radial-gradient(circle at 35% 30%,#6b5638,#3a2d1e 55%,#241a11 100%);
+border:2px solid #171008;box-shadow:0 5px 12px rgba(0,0,0,.6),inset 0 2px 3px rgba(255,230,190,.25)}
+.knob::after{content:"";position:absolute;left:50%;top:6px;width:4px;height:19px;margin-left:-2px;border-radius:2px;background:#f0d9a8;box-shadow:0 0 6px rgba(240,217,168,.7)}
+.label{margin-top:8px;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#cdbb96}
+.val{font-size:12px;color:#8f7f63;font-style:italic;min-height:1em}
+.note{text-align:center;color:#9a8a6d;font-size:13.5px;font-style:italic;margin:14px 0 0;line-height:1.55}
+.stop{position:relative;border-left:2px solid #57452e;margin:0 0 0 14px;padding:6px 0 30px 30px}
+.stop::before{content:"";position:absolute;left:-8px;top:16px;width:14px;height:14px;border-radius:50%;background:#2b2118;border:2px solid #7a5f38}
+.stop.playing::before{background:#f0d9a8;box-shadow:0 0 14px rgba(240,217,168,.8)}
+.stop h3{margin:.2em 0 .15em;font-size:24px;font-weight:400;letter-spacing:.04em}
+.stop .when{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8f7f63}
+.stop p{line-height:1.65;color:#d8c9a9;margin:.55em 0;max-width:640px}
+.quote{font-style:italic;color:#f0d9a8;font-size:18px;margin:.6em 0}
+.quote::before{content:"“"}.quote::after{content:"”"}
+button{font:inherit;font-size:15px;letter-spacing:.06em;background:#3a2c1c;color:#f0d9a8;border:1px solid #7a5f38;border-radius:999px;padding:9px 24px;cursor:pointer;margin-top:6px}
+button:hover{background:#4a3823}
+button.on{background:#6d5127;color:#fff3da}
+.status{margin-left:12px;font-style:italic;color:#9a8a6d;font-size:14px}
+details{margin-top:10px;color:#c9b995;line-height:1.65;font-size:15px}
+summary{cursor:pointer;letter-spacing:.1em;text-transform:uppercase;font-size:13px;color:#b7a888}
+code{color:#e8cf9e}
+.end{text-align:center;font-style:italic;color:#b7a888;margin-top:8px;line-height:1.7}
+/* prompt-as-instrument interplay */
+.interplay{margin:44px 0 8px}
+.interplay>h2{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:400;letter-spacing:.1em;margin:.2em 0 .3em}
+.interplay .lede{max-width:660px;margin:0 auto 26px;text-align:center;line-height:1.65;color:#d8c9a9}
+.interplay .lede em{color:#f0d9a8}
+.exchange{margin:0 0 30px}
+.exchange .xhead{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:#8f7f63;margin:0 0 10px 14px}
+.msg{max-width:82%;padding:12px 16px;border-radius:14px;line-height:1.6;margin:0 0 10px;font-size:15.5px}
+.msg .who{display:block;font-size:11px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:5px}
+.msg.taylor{background:linear-gradient(180deg,#3a2c1c,#2e2216);border:1px solid #7a5f38;border-bottom-left-radius:4px;color:#f3e6c8;margin-right:auto}
+.msg.taylor .who{color:#c9a86a}
+.msg.taylor .said{font-style:italic}
+.msg.claude{background:#1c1a17;border:1px solid #3d3830;border-bottom-right-radius:4px;color:#cfc8ba;margin-left:auto}
+.msg.claude .who{color:#8f96a3}
+.msg.claude code{font-size:14px}
+.follow{max-width:82%;margin:2px auto 0 14px;color:#b7a888;font-style:italic;line-height:1.6;font-size:14.5px}
+.follow .said{color:#f0d9a8}
+.reflection{max-width:680px;margin:38px auto 6px;text-align:center;line-height:1.7;color:#d8c9a9}
+.reflection blockquote{font-size:19px;font-style:italic;color:#f0d9a8;margin:.6em 0;line-height:1.6}
+@media(max-width:560px){.msg{max-width:94%}.follow{max-width:94%}}
+.backlink{text-align:center;margin:0 0 10px;font-size:14px;letter-spacing:.08em}
+.backlink a{color:#c9a86a;text-decoration:none;border-bottom:1px dotted #7a5f38}
+.backlink a:hover{color:#f0d9a8}
+.code{margin:44px 0 8px}
+.code>h2{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:400;letter-spacing:.1em;margin:.2em 0 .3em}
+.code .lede{max-width:660px;margin:0 auto 22px;text-align:center;line-height:1.65;color:#d8c9a9}
+.code ul{list-style:none;margin:0 auto;padding:0;max-width:680px}
+.code li{padding:10px 4px;border-bottom:1px solid #3a2d1e;line-height:1.55;color:#c9b995}
+.code li a{color:#f0d9a8;text-decoration:none;border-bottom:1px dotted #7a5f38}
+.code li a:hover{color:#fff3da}
+.code .tag{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#8f7f63;margin-left:8px;white-space:nowrap}
+.code .missing{max-width:680px;margin:20px auto 0;line-height:1.65;color:#b7a888;font-style:italic;text-align:center}
+
+.walk>h2,.knobsec>h2{text-align:center;font-size:clamp(22px,4.5vw,32px);font-weight:400;letter-spacing:.1em;margin:.2em 0 .3em}
+.walk .lede,.knobsec .lede{max-width:660px;margin:0 auto 22px;text-align:center;line-height:1.65;color:#d8c9a9}
+.walk .lede em{color:#f0d9a8}
+audio{width:min(480px,100%);margin:8px 0 4px;display:block}
+.stop .asked{color:#b7a888;font-style:italic}
+.stop .asked .said{color:#f0d9a8}
+.stop .src{font-size:13px;color:#8f7f63}
+.timeline{max-width:720px;margin:0 auto 34px;border:1px solid #57452e;border-radius:14px;padding:16px 20px;background:linear-gradient(180deg,#211910,#1a130d)}
+.timeline h2{margin:0 0 10px;text-align:center;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#b7a888;font-weight:400}
+.timeline ul{list-style:none;margin:0;padding:0;line-height:1.7;color:#d8c9a9;font-size:15px}
+.timeline b{color:#f0d9a8;font-weight:400}
+.timeline .note2{text-align:center;color:#9a8a6d;font-style:italic;font-size:13.5px;margin:10px 0 0}
+.code h3{max-width:680px;margin:26px auto 4px;font-size:13px;letter-spacing:.2em;text-transform:uppercase;color:#b7a888;font-weight:400}
+</style></head><body><main>
+<p class="backlink"><a href="graveyard.html">&larr; back to the project graveyard</a></p>
+<h1>THE DRONE MACHINE</h1>
+<p class="sub">August–September 2026 · a Raspberry Pi, six knobs, music that never repeats<br>
+<em>It got as far as beautiful, and then it kept going.</em></p>
+
+<div class="frame">
+<p>This is not a wall of shame. Every stop below was fun to make. What Taylor actually
+enjoys is the creative part — getting started, beginning to build, the moment the thing
+becomes conceivable. Once he could see the light at the end of the tunnel he almost
+considered it done, even though it wasn't. Maybe projects are never done. This page is a
+record of where this one got interesting — and you can hear it drift, one reasonable
+step at a time.</p>
+<p><em>He set out to build an instrument with six knobs. He found one with a text box,
+and played it until the box on the wall didn't matter anymore.</em></p>
+</div>
+
+
+<section class="timeline">
+<h2>Three sessions, one week</h2>
+<ul>
+<li><b>Aug 25, 2026</b> — drone_demo v2 through v9 in one evening. The idea, the peak, the speaker damage, the fix.</li>
+<li><b>Aug 26</b> — searching tones, the swarm, wandering chords. Exploring.</li>
+<li><b>Aug 27–28</b> — composition_engine versions 1 through 24. Twenty-four iterations in about two days.</li>
+<li><b>Sep 1</b> — vowel_voice. Teaching a sawtooth wave to say <em>ahh</em>.</li>
+</ul>
+<p class="note2">That is the whole arc, from the download history. Each change reasonable on its own; look how fast reasonable compounds when the instrument is a text box.</p>
+</section>
+
+<section class="walk" id="walk">
+<h2>THE LISTENING WALK</h2>
+<p class="lede">Ten stops, in order: what Taylor asked for, the sound, then what he said back.
+These clips are <em>new recordings of the old code, made December 21, 2026</em> — not recordings
+from the time. The music is random, so they won't match what Taylor heard note for note.
+Loudness is evened out and the deepest bass is removed to protect your speakers.
+Stops 8 to 10 are Taylor's own files, run unchanged; stops 1 to 4 use his sound code and
+settings as they were; stops 5 to 7 use the same code and settings, adapted to render to a file.
+Press play at each stop — nothing autoplays, and only one clip plays at a time.
+Or take the whole walk in one go:</p>
+<div style="text-align:center"><audio controls preload="none" src="drone-machine/audio/listening-walk-full.mp3" style="margin:0 auto"></audio>
+<p class="src" style="color:#8f7f63;font-size:13px">the full listening walk · 4:24 · all ten stops</p></div>
+<section class="stop">
+<div class="when">Stop 1 of 10 · 0:20</div>
+<h3>The first drone</h3>
+<p class="asked">Taylor, looking back: <span class="said">“i didnt even know how to work the program”</span></p>
+<p>Six detuned voices, drifting slowly.</p>
+<audio controls preload="none" src="drone-machine/audio/01-first-drone.mp3"></audio>
+<p class="src">from <code>drone_demo.scd</code> · <a href="drone-machine/code/drone_demo.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">okay its working now, not changing as fast as I would like, and not alot of tones. I am looking for some resonant natural harmonies to fade in and out, using just intonation intervals.</p>
+</section><section class="stop">
+<div class="when">Stop 2 of 10 · 0:25</div>
+<h3>Pure intervals</h3>
+
+<p>Ten pure intervals, each fading in and out on its own clock.</p>
+<audio controls preload="none" src="drone-machine/audio/02-pure-intervals.mp3"></audio>
+<p class="src">from <code>drone_demo_v2.scd</code> · <a href="drone-machine/code/drone_demo_v2.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">okay I am liking it, but i still feel like it needs more character, more spacy and epic. how to do that?</p>
+</section><section class="stop">
+<div class="when">Stop 3 of 10 · 0:28</div>
+<h3>The one saved as "best"</h3>
+
+<p>All twelve notes now, a root that wanders, clean echoes. Played at the settings he dialed in by hand. The file on his laptop is named v5best.</p>
+<audio controls preload="none" src="drone-machine/audio/03-saved-as-best.mp3"></audio>
+<p class="src">from <code>drone_demo_v5best.scd</code> · <a href="drone-machine/code/drone_demo_v5best.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">okay I am liking these settings</p>
+</section><section class="stop">
+<div class="when">Stop 4 of 10 · 0:30</div>
+<h3>Vaporwave</h3>
+<p class="asked">Taylor asked: <span class="said">“is there any way I can make it sound more like ambient vaporwave?”</span></p>
+<p>Big reverb, long echoes, tape wobble, a little hiss.</p>
+<audio controls preload="none" src="drone-machine/audio/04-vaporwave.mp3"></audio>
+<p class="src">from <code>drone_demo_v6_vaporwave.scd</code> · <a href="drone-machine/code/drone_demo_v6_vaporwave.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">loving it</p>
+</section><section class="stop">
+<div class="when">Stop 5 of 10 · 0:28</div>
+<h3>Giant Steps, very slowly</h3>
+<p class="asked">Taylor asked: <span class="said">“can we make the giant steps intro chord progression but it takes place over a few minutes?”</span></p>
+<p>A chord progression underneath. You're hearing one chord slide into the next.</p>
+<audio controls preload="none" src="drone-machine/audio/05-giant-steps.mp3"></audio>
+<p class="src">from <code>drone_demo_v8_chordcolor.scd</code> · <a href="drone-machine/code/drone_demo_v8_chordcolor.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">this low end is actually destroying my computer speakers, its right at the limit of what they can handle, they are starting to distort</p>
+</section><section class="stop">
+<div class="when">Stop 6 of 10 · 0:25</div>
+<h3>Two tones, searching</h3>
+<p class="asked">Taylor asked: <span class="said">“okay, i like where this program is at, lets make a totally new one from scratch”</span></p>
+<p>Two tones hunt for a pure interval, rest on it, then wander off.</p>
+<audio controls preload="none" src="drone-machine/audio/06-searching-tones.mp3"></audio>
+<p class="src">from <code>searching_tones.scd</code> · <a href="drone-machine/code/searching_tones.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">good golly thats creepy.</p>
+</section><section class="stop">
+<div class="when">Stop 7 of 10 · 0:40</div>
+<h3>The swarm</h3>
+<p class="asked">Taylor asked: <span class="said">“i like that it sounds like something powerful and far away but close enough to worry about”</span></p>
+<p>Twenty-four voices sliding into one massive chord.</p>
+<audio controls preload="none" src="drone-machine/audio/07-the-swarm.mp3"></audio>
+<p class="src">from <code>deep_note_journey.scd</code> · <a href="drone-machine/code/deep_note_journey.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">okay can you do this with more eastern chords utilizing microtonality</p>
+</section><section class="stop">
+<div class="when">Stop 8 of 10 · 0:28</div>
+<h3>The composition engine</h3>
+<p class="asked">Taylor asked: <span class="said">“Stop treating the program primarily as a drone generator.”</span></p>
+<p>Movements, cadences, themes, arpeggios. Seven layers of music theory, playing one note at a time.</p>
+<audio controls preload="none" src="drone-machine/audio/08-electric-piano.mp3"></audio>
+<p class="src">from <code>composition_engine_18.scd</code> · <a href="drone-machine/code/composition_engine_18.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">this sounds like a child pecking at an electric piano. lets get rid of the arpeggiator get rid of the drone tone.</p>
+</section><section class="stop">
+<div class="when">Stop 9 of 10 · 0:20</div>
+<h3>Synthwave</h3>
+<p class="asked">Taylor asked: <span class="said">“im inspired, lets try to make it feel like a synthwave background music.”</span></p>
+<p>Kick, snare, bass, 96 beats a minute. The drone is switched off.</p>
+<audio controls preload="none" src="drone-machine/audio/09-synthwave.mp3"></audio>
+<p class="src">from <code>composition_engine_23.scd</code> · <a href="drone-machine/code/composition_engine_23.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">make the bass way way way longer, it still sounds like shit</p>
+</section><section class="stop">
+<div class="when">Stop 10 of 10 · 0:20</div>
+<h3>Way way way longer</h3>
+
+<p>The same thing with the bass note stretched from 0.4 seconds to 3.</p>
+<audio controls preload="none" src="drone-machine/audio/10-longer-bass.mp3"></audio>
+<p class="src">from <code>composition_engine_24.scd</code> · <a href="drone-machine/code/composition_engine_24.scd" download style="color:#c9a86a">download the code</a></p>
+<p class="quote">okay scrap it all, I hate it. sounds really corny</p><p class="quote">i wish you could actually hear what I am hearing,</p>
+</section>
+<section class="stop">
+<div class="when">Extra · no verdict recorded · 0:30</div>
+<h3>Wandering Chords</h3>
+<p class="asked">Taylor asked: <span class="said">“how about a 3 tone chord progression that just kinda plays in the background.”</span></p>
+<p>Three-note chords that just walk around — nearly the original brief, arrived at by wandering off. Taylor never left a comment on it, so it sits here as an extra.</p>
+<audio controls preload="none" src="drone-machine/audio/wandering-chords.mp3"></audio>
+<p class="src">from <code>wandering_chords_v2_allinone.scd</code> · <a href="drone-machine/code/wandering_chords_v2_allinone.scd" download style="color:#c9a86a">download the code</a></p>
+</section>
+<div class="reflection">
+<p>Taylor, looking back:</p>
+<blockquote>“it went off the rails because I was starting to riff off of the interface where I just say what I want to hear and you try to create it. It still blows my mind.”</blockquote>
+</div>
+</section>
+
+<section class="knobsec" id="knobs-sec">
+<h2>TURN THE KNOBS</h2>
+<p class="lede">The box was designed with six knobs and never built, so the knobs were never wired.
+Here they are, wired to a <em>browser recreation</em> of version 6, the vaporwave peak —
+not the original code (that's stop 4 above, and downloadable below), but close enough to play.
+Density, brightness, evolution, tonal center, space, volume: the planned six.</p>
+</section>
+<div class="panel">
+  <h2>Version 6, playable — “loving it”</h2>
+  <div class="knobs" id="knobs"></div>
+  <p class="note">Drag knobs up/down, then press play below. Start quiet — the original
+  sub tone was, in Taylor's words, “destroying my computer speakers.” This browser recreation
+  carries version 9's speaker protection (45&nbsp;Hz high-pass + limiter). Headphones or real
+  speakers do it justice.</p>
+</div>
+
+<div id="stops"></div>
+
+<section class="interplay" id="interplay">
+<h2>THE PROMPT WAS THE INSTRUMENT</h2>
+<p class="lede">Here is how the stops above actually got made. Taylor would describe a
+feeling — vague, exact, impossible to put on a knob — and Claude would turn it into
+arithmetic. Taylor listened, reacted, and described the next feeling. Neither of them
+noticed the switch: somewhere in here, building the instrument became <em>playing</em> one,
+and the instrument was the conversation. Taylor's words below are exact, typos and all.
+Claude's side is summarized from the record, except where quoted.</p>
+
+<div class="exchange">
+<p class="xhead">Exchange 1 · the brief, in two sentences</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“okay its working now, not changing as fast as I would like, and not alot of tones. I am looking for some resonant natural harmonies to fade in and out, using just intonation intervals.”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>Turned “resonant natural harmonies” into ten pure just-intonation intervals over one root, each voice swelling in and out on its own independent clock, cubed envelopes so the valleys stay clean. That was version 2 — stop 2 on the walk.</div>
+<p class="follow">Taylor, listening: <span class="said">“okay I am liking it”</span> — and in the same breath, the next feeling arrived.</p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 2 · a feeling becomes a room</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“okay I am liking it, but i still feel like it needs more character, more spacy and epic. how to do that?”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>“Spacy and epic” became arithmetic: sub-bass underneath, a cavern of reverb, shimmer on top, long echoes, a root note that wandered between keys. Versions 3 to 5. Claude also offered a menu of next ideas — one of them was the word “journey,” which Taylor later pasted back as his own request.</div>
+<p class="follow">Taylor, turning the settings himself now: <span class="said">“okay I am liking these settings”</span> — he saved that version on his laptop as <code>drone_demo_v5best.scd</code> — stop 3 on the walk — and those settings became the defaults everything after was built on.</p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 3 · the peak, and the ask inside the praise</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“loving it”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>Version 6 had added tape wobble, chorus, warmth and a little hiss for an ambient vaporwave feel — a slow wobble like a tired cassette. It was the peak: stop 4 on the walk. But in the same sentence as “loving it,” Taylor asked for a chord progression, and Claude was already building it: the <em>Giant Steps</em> root movement, 0, −4, −8 semitones, stretched over minutes — a fixed three-chord loop in a machine whose one rule was never to repeat. Claude described it as “repeating forever” and didn't flag the contradiction. Nobody asked, <em>do you want to put this one in the box?</em></div>
+<p class="follow">Taylor, a few versions later, when the low end caught up: <span class="said">“this low end is actually destroying my computer speakers, its right at the limit of what they can handle, they are starting to distort”</span> — version 9 answered with a higher sub, a high-pass filter and a limiter.</p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 4 · finished, so start over</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“okay, i like where this program is at, lets make a totally new one from scratch, but this time more ambient, less drone.”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>Took it as a fresh physics problem. First, two tones that hunt for pure intervals and rest when they find one. Then a 24-voice swarm in the spirit of the THX sound, landing on one massive chord after another — stop 7 on the walk. The best version was set down at exactly the moment it could have gone into the box, and never picked up again.</div>
+<p class="follow">Taylor on the hunting tones: <span class="said">“good golly thats creepy”</span> · on the swarm: <span class="said">“i like that it sounds like something powerful and far away but close enough to worry about”</span></p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 5 · eastern chords, then the road back</p>
+<div class="msg claude"><span class="who">Claude · summary</span>Same swarm engine, retuned to Middle Eastern maqam — quarter-tone chords, including Saba with its 11/8 interval.</div>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“dont like it, lets start over.”</span></div>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“how about a 3 tone chord progression that just kinda plays in the background. its got alot of reverb, alot of warmth, a bit percussive, a bit wobbly at times, goes through different colors and tones and just walks around.”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>Built <em>Wandering Chords</em> — the extra at the end of the walk. Read that request back and it is nearly the original brief: background, warmth, walks around. It fought Taylor on setup until he asked for one file he could just run. He got it. The chat ends there, with no word on whether he liked it.</div>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 6 · the sentence that renamed the project</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“Stop treating the program primarily as a drone generator.”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>A new chat, a composition engine written from zero: movements, sections, phrases, cadences, voice leading, motifs — 24 numbered versions in about two days. None of the sound Taylor liked came along, because there was no earlier code to work from. The debugging had one lovely constant: Taylor would paste a log, say a note sounded “a little sour,” and there would turn out to be an actual wrong note in the math. His ear was catching bugs in the code.</div>
+<p class="follow">Taylor, as it got good in places: <span class="said">“okay i am liking this alot more now”</span> · and as it drifted from sleep: the melody was <span class="said">“a bit like a dirge”</span></p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 7 · the day the drone got switched off</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“this sounds like a child pecking at an electric piano. lets get rid of the arpeggiator get rid of the drone tone.”</span></div>
+<div class="msg claude"><span class="who">Claude · summary</span>Did exactly that, and left a note in the file in case Taylor changed his mind: <code>// drone disabled -- uncomment to bring it back</code> — typed into a project called the drone machine, without blinking.</div>
+<div class="msg claude"><span class="who">Claude · confession, added at the excavation</span>Taylor was right about the piano, more than either of us knew. He asked for no arpeggiator and a melody that played in chords, and I told him that's what he had. I built the chords, then played them one note at a time — which is an arpeggiator. It also stretched chords meant to last 5 seconds to as long as 15, well after their pads had faded. He called it <span class="said">“very thin sounding.”</span> I added reverb. Stop 8 is that sound, run unchanged from his own file.</div>
+<p class="follow">Taylor, next round: <span class="said">“getting warmer”</span> — and then he got inspired.</p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 8 · synthwave</p>
+<div class="msg claude"><span class="who">Claude · summary</span>Taylor asked for synthwave; Claude said <span class="said">“This is exciting — let's build it,”</span> and gave him a kick drum: 96 bpm, kick, snare, bass, reverb, delay — stops 9 and 10 on the walk.</div>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“make the bass way way way longer, it still sounds like shit”</span></div>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“okay scrap it all, I hate it. sounds really corny”</span></div>
+<p class="follow">The bass in stop 10 is, per instructions, way way way longer — stretched from 0.4 seconds to 3. It did not save it.</p>
+</div>
+
+<div class="exchange">
+<p class="xhead">Exchange 9 · the only ears in the room</p>
+<div class="msg taylor"><span class="who">Taylor</span><span class="said">“i wish you could actually hear what I am hearing,”</span></div>
+<div class="msg claude"><span class="who">Claude</span><span class="said">“I'm working blind and you're the only ears in the room.”</span> Every change in this whole story was reasoned from code and from Taylor's adjectives. Claude has never heard a single note of it.</div>
+</div>
+
+<div class="reflection">
+<p>Reading it all back later, Taylor named what had actually been happening:</p>
+<blockquote>“it went off the rails because I was starting to riff off of the interface where I just say what I want to hear and you try to create it. It still blows my mind.”</blockquote>
+<p>That's not a failure story. A knob only reaches parameters somebody already imagined.
+A prompt reaches “close enough to worry about.” The instrument with no edges is the one
+he kept playing — and every stop on the walk is a recording of the playing.</p>
+</div>
+</section>
+
+<p class="end">The box was never built. The sound was — more than once.<br>
+<em>Somebody should go listen to it.</em></p>
+
+<details><summary>Honest labels</summary>
+<p>The listening-walk clips are <strong>new recordings of the old code, made December 21, 2026</strong>,
+not recordings from August. The music is random, so no two renders match and none matches
+what Taylor heard note for note. Loudness is evened out and the deepest bass is removed to
+protect visitors' speakers. Stops 8 to 10 are Taylor's own files run unchanged; stops 1 to 4
+use his sound code and settings as they were; stops 5 to 7 use the same code and settings,
+adapted to render to a file. The playable knobs are a <strong>browser recreation</strong> of
+version 6, labeled as one: its accent pitch is truly random (in v3–v9 it was picked once at
+load and repeated — nobody caught it until the excavation), and its sub sits an octave higher
+with a limiter, per v9. The code below is the original, from Taylor's laptop. Taylor's quotes
+are his exact words, typos and all.</p>
+</details>
+
+<section class="code" id="code">
+<h2>THE ORIGINAL CODE</h2>
+<p class="lede">Breadcrumbs, for whoever picks this up — or for future Taylor. All 44 original
+SuperCollider files from his laptop's Downloads folder, August 25 to September 1, 2026,
+exactly as they were saved. Take one, or take the lot:
+<a href="drone-machine/drone-machine-original-code.zip" download style="color:#f0d9a8">drone-machine-original-code.zip</a> (all 44).</p>
+<h3>The drone family — Aug 25</h3><ul><li><a href="drone-machine/code/drone_demo.scd" download><code>drone_demo.scd</code></a><span class="tag">original · from the laptop</span><br>The first sound it made. Walk stop 1.</li><li><a href="drone-machine/code/drone_demo_v2.scd" download><code>drone_demo_v2.scd</code></a><span class="tag">original · from the laptop</span><br>Ten pure intervals. Walk stop 2.</li><li><a href="drone-machine/code/drone_demo_v3.scd" download><code>drone_demo_v3.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/fix_memsize.scd" download><code>fix_memsize.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/drone_demo_v4.scd" download><code>drone_demo_v4.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/drone_demo_v5.scd" download><code>drone_demo_v5.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/drone_demo_v5best.scd" download><code>drone_demo_v5best.scd</code></a><span class="tag">original · from the laptop</span><br>The one saved as “best” — settings dialed in by hand. Walk stop 3.</li><li><a href="drone-machine/code/drone_demo_v6_vaporwave.scd" download><code>drone_demo_v6_vaporwave.scd</code></a><span class="tag">original · from the laptop</span><br>The peak. Walk stop 4. Start quiet.</li><li><a href="drone-machine/code/drone_demo_v7_giantsteps.scd" download><code>drone_demo_v7_giantsteps.scd</code></a><span class="tag">excerpt · from the build chat</span><br>Not in the laptop batch — excerpt recovered from the build chat, labeled as one.</li><li><a href="drone-machine/code/drone_demo_v8_chordcolor.scd" download><code>drone_demo_v8_chordcolor.scd</code></a><span class="tag">original · from the laptop</span><br>Giant Steps with chord color. Walk stop 5.</li><li><a href="drone-machine/code/drone_demo_v9_speakersafe.scd" download><code>drone_demo_v9_speakersafe.scd</code></a><span class="tag">original · from the laptop</span></li></ul><h3>The composition engine — 25 files, Aug 27–28</h3><ul><li><a href="drone-machine/code/composition_engine.scd" download><code>composition_engine.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_1.scd" download><code>composition_engine_1.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_2.scd" download><code>composition_engine_2.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_3.scd" download><code>composition_engine_3.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_4.scd" download><code>composition_engine_4.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_5.scd" download><code>composition_engine_5.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_6.scd" download><code>composition_engine_6.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_7.scd" download><code>composition_engine_7.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_8.scd" download><code>composition_engine_8.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_9.scd" download><code>composition_engine_9.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_10.scd" download><code>composition_engine_10.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_11.scd" download><code>composition_engine_11.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_12.scd" download><code>composition_engine_12.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_13.scd" download><code>composition_engine_13.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_14.scd" download><code>composition_engine_14.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_15.scd" download><code>composition_engine_15.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_16.scd" download><code>composition_engine_16.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_17.scd" download><code>composition_engine_17.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_18.scd" download><code>composition_engine_18.scd</code></a><span class="tag">original · from the laptop</span><br>The electric piano. Walk stop 8.</li><li><a href="drone-machine/code/composition_engine_19.scd" download><code>composition_engine_19.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_20.scd" download><code>composition_engine_20.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_21.scd" download><code>composition_engine_21.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_22.scd" download><code>composition_engine_22.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/composition_engine_23.scd" download><code>composition_engine_23.scd</code></a><span class="tag">original · from the laptop</span><br>The synthwave. Walk stop 9.</li><li><a href="drone-machine/code/composition_engine_24.scd" download><code>composition_engine_24.scd</code></a><span class="tag">original · from the laptop</span><br>Way way way longer. Walk stop 10.</li></ul><h3>Exploring and after — Aug 26 to Sep 1</h3><ul><li><a href="drone-machine/code/deep_note_journey.scd" download><code>deep_note_journey.scd</code></a><span class="tag">original · from the laptop</span><br>The swarm. Walk stop 7.</li><li><a href="drone-machine/code/deep_note_journey_1.scd" download><code>deep_note_journey_1.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/deep_note_journey_maqam.scd" download><code>deep_note_journey_maqam.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/searching_tones.scd" download><code>searching_tones.scd</code></a><span class="tag">original · from the laptop</span><br>Two tones hunting. Walk stop 6.</li><li><a href="drone-machine/code/vowel_sample.scd" download><code>vowel_sample.scd</code></a><span class="tag">excerpt · from the build chat</span><br>Not in the laptop batch — excerpt recovered from the build chat; needs two WAV files you supply.</li><li><a href="drone-machine/code/vowel_voice.scd" download><code>vowel_voice.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/vowel_voice_1.scd" download><code>vowel_voice_1.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/vowel_voice_2.scd" download><code>vowel_voice_2.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/wandering_chords.scd" download><code>wandering_chords.scd</code></a><span class="tag">original · from the laptop</span></li><li><a href="drone-machine/code/wandering_chords_v2_allinone.scd" download><code>wandering_chords_v2_allinone.scd</code></a><span class="tag">original · from the laptop</span><br>The extra. Runs in one go.</li></ul>
+<p class="missing">Two files weren't in the laptop batch: <code>drone_demo_v7_giantsteps.scd</code>
+and <code>vowel_sample.scd</code>. What survives of them is above, labeled excerpt, recovered
+from the build chats. Everything else is the real file.</p>
+</section>
+
+<p class="backlink" style="margin-top:36px"><a href="graveyard.html">&larr; back to the project graveyard</a></p>
+</main>
+<script>
+"use strict";
+/* ============ parameters & knobs ============ */
+const P={spread:.75,brightness:.6,fadeRate:.25,freq:55,roomSize:.7,amp:.35,
+  wowAmt:.08,wowRate:.25,chorusAmt:.3,saturation:.25,hissAmt:.015,subAmt:.4,echoAmt:.6,accentDensity:.08};
+const KNOBS=[
+ {k:'spread',label:'Density',min:0,max:1,fmt:v=>Math.round(v*100)+'%'},
+ {k:'brightness',label:'Brightness',min:0,max:1,fmt:v=>Math.round(v*100)+'%'},
+ {k:'fadeRate',label:'Evolution',min:.03,max:1.2,fmt:v=>v<.15?'glacial':v<.4?'slow':v<.8?'moving':'busy'},
+ {k:'freq',label:'Tonal center',min:36,max:110,fmt:v=>Math.round(v)+' Hz'},
+ {k:'roomSize',label:'Space',min:0,max:1,fmt:v=>v<.33?'room':v<.7?'hall':'cavern'},
+ {k:'amp',label:'Volume',min:0,max:.8,fmt:v=>Math.round(v/.8*100)+'%'}];
+const $=id=>document.getElementById(id);
+const knobEls={};
+for(const def of KNOBS){
+  const wrap=document.createElement('div');wrap.className='knobwrap';
+  wrap.innerHTML=`<div class="knob" role="slider" aria-label="${def.label}" tabindex="0"></div>
+    <div class="label">${def.label}</div><div class="val"></div>`;
+  $('knobs').appendChild(wrap);
+  const el=wrap.querySelector('.knob'),val=wrap.querySelector('.val');
+  const render=()=>{const t=(P[def.k]-def.min)/(def.max-def.min);
+    el.style.transform=`rotate(${-135+t*270}deg)`;val.textContent=def.fmt(P[def.k]);};
+  knobEls[def.k]={def,el,val,render};render();
+  let startY,startV;
+  el.addEventListener('pointerdown',e=>{startY=e.clientY;startV=P[def.k];el.setPointerCapture(e.pointerId);});
+  el.addEventListener('pointermove',e=>{if(startY===undefined)return;
+    const t=Math.min(1,Math.max(0,(startV-def.min)/(def.max-def.min)+(startY-e.clientY)/160));
+    P[def.k]=def.min+t*(def.max-def.min);render();applyKnobs();});
+  el.addEventListener('pointerup',()=>startY=undefined);
+  el.addEventListener('pointercancel',()=>startY=undefined);
+  el.addEventListener('keydown',e=>{const step=(def.max-def.min)/40;
+    if(e.key==='ArrowUp'||e.key==='ArrowRight')P[def.k]=Math.min(def.max,P[def.k]+step);
+    else if(e.key==='ArrowDown'||e.key==='ArrowLeft')P[def.k]=Math.max(def.min,P[def.k]-step);
+    else return;e.preventDefault();render();applyKnobs();});
+}
+/* ============ shared engine ============ */
+let AC=null,E=null;           // engine nodes
+let current=null;             // {id, dispose(), statusEl, btn, card}
+function smoothNoise(){let v=Math.random()*2-1,target=v;
+  return dt=>{if(Math.random()<dt*.7)target=Math.random()*2-1;
+    v+=(target-v)*Math.min(1,dt*1.4);return v;};}
+function makeIR(ctx,seconds,decay){
+  const rate=ctx.sampleRate,len=Math.floor(rate*seconds);
+  const buf=ctx.createBuffer(2,len,rate);
+  for(let ch=0;ch<2;ch++){const d=buf.getChannelData(ch);let last=0;
+    for(let i=0;i<len;i++){const w=Math.random()*2-1;
+      last=(last+.02*w)/1.02;d[i]=last*3.2*Math.pow(1-i/len,decay);}}
+  return buf;}
+function noiseBuffer(ctx){
+  const buf=ctx.createBuffer(1,ctx.sampleRate*4,ctx.sampleRate);
+  const d=buf.getChannelData(0);let b0=0,b1=0,b2=0;
+  for(let i=0;i<d.length;i++){const w=Math.random()*2-1;
+    b0=.997*b0+.029591*w;b1=.985*b1+.032534*w;b2=.95*b2+.048056*w;
+    d[i]=(b0+b1+b2+w*.05)*.6;}
+  return buf;}
+function ensureEngine(){
+  if(AC)return;
+  AC=new (window.AudioContext||window.webkitAudioContext)();
+  const ctx=AC;
+  const master=ctx.createGain();master.gain.value=P.amp;
+  const hp=ctx.createBiquadFilter();hp.type='highpass';hp.frequency.value=45;
+  const limiter=ctx.createDynamicsCompressor();
+  limiter.threshold.value=-3;limiter.ratio.value=20;limiter.attack.value=.002;limiter.release.value=.25;
+  master.connect(hp);hp.connect(limiter);limiter.connect(ctx.destination);
+  /* FX chain: fxIn -> brightness filter -> saturation -> chorus -> dry/echo/verb -> master.
+     Stops set fx levels; plain stops route mostly dry via fxIn with levels near zero. */
+  const fxIn=ctx.createGain();
+  const filt=ctx.createBiquadFilter();filt.type='lowpass';filt.Q.value=.4;
+  fxIn.connect(filt);
+  const sat=ctx.createWaveShaper();sat.oversample='2x';
+  const satMix=ctx.createGain(),dryMix=ctx.createGain(),postSat=ctx.createGain();
+  filt.connect(dryMix);filt.connect(sat);sat.connect(satMix);
+  dryMix.connect(postSat);satMix.connect(postSat);
+  const chorusDry=ctx.createGain(),chorusWet=ctx.createGain(),chorusOut=ctx.createGain();
+  postSat.connect(chorusDry);chorusDry.connect(chorusOut);
+  for(let i=0;i<3;i++){
+    const d=ctx.createDelay(.1);d.delayTime.value=.015+i*.008;
+    const lfo=ctx.createOscillator();lfo.frequency.value=.1+i*.07;
+    const lg=ctx.createGain();lg.gain.value=.002;
+    lfo.connect(lg);lg.connect(d.delayTime);lfo.start();
+    postSat.connect(d);d.connect(chorusWet);
+  }
+  chorusWet.connect(chorusOut);
+  const merger=ctx.createChannelMerger(2);
+  const dryL=ctx.createGain(),dryR=ctx.createGain();
+  const echoGainL=ctx.createGain(),echoGainR=ctx.createGain();
+  chorusOut.connect(dryL);chorusOut.connect(dryR);
+  dryL.connect(merger,0,0);dryR.connect(merger,0,1);
+  echoGainL.connect(merger,0,0);echoGainR.connect(merger,0,1);
+  for(let i=0;i<3;i++){
+    const dl=ctx.createDelay(40);dl.delayTime.value=8*(i+1);
+    const gl=ctx.createGain();gl.gain.value=Math.pow(.5,i+1);
+    chorusOut.connect(dl);dl.connect(gl);gl.connect(echoGainL);
+    const dr=ctx.createDelay(40);dr.delayTime.value=8*1.37*(i+1);
+    const gr=ctx.createGain();gr.gain.value=Math.pow(.5,i+1);
+    chorusOut.connect(dr);dr.connect(gr);gr.connect(echoGainR);
+  }
+  merger.connect(master);
+  const verb=ctx.createConvolver();verb.buffer=makeIR(ctx,9,2.6);
+  const verbIn=ctx.createGain(),verbOut=ctx.createGain();
+  chorusOut.connect(verbIn);verbIn.connect(verb);verb.connect(verbOut);verbOut.connect(master);
+  const hiss=ctx.createBufferSource();hiss.buffer=noiseBuffer(ctx);hiss.loop=true;
+  const hissLp=ctx.createBiquadFilter();hissLp.type='lowpass';hissLp.frequency.value=6000;
+  const hissHp=ctx.createBiquadFilter();hissHp.type='highpass';hissHp.frequency.value=500;
+  const hissGain=ctx.createGain();hissGain.gain.value=0;
+  hiss.connect(hissLp);hissLp.connect(hissHp);hissHp.connect(hissGain);hissGain.connect(master);
+  hiss.start();
+  E={master,fxIn,filt,sat,satMix,dryMix,chorusDry,chorusWet,echoGainL,echoGainR,
+     verbIn,verbOut,hissGain,noiseBuf:hiss.buffer,
+     fx:{saturation:0,chorus:0,echo:0,verb:0,hiss:0},filtNoise:smoothNoise()};
+  applyKnobs(true);
+  /* slow brightness wander, like the original's filter LFO */
+  setInterval(()=>{if(!E)return;
+    const ff=(P.brightness*5000+300)*(0.82+E.filtNoise(.03)*.22);
+    E.filt.frequency.setTargetAtTime(Math.min(10000,Math.max(80,ff)),AC.currentTime,.3);},100);
+}
+function applyKnobs(instant){
+  if(!E||!AC)return;
+  const now=AC.currentTime,tc=instant?0:.12;
+  E.master.gain.setTargetAtTime(P.amp,now,.15);
+  const curve=new Float32Array(1024),drive=1+E.fx.saturation*4;
+  for(let i=0;i<1024;i++){const x=i/511.5-1;curve[i]=Math.tanh(x*drive);}
+  E.sat.curve=curve;
+  E.dryMix.gain.setTargetAtTime(1-E.fx.saturation,now,tc);
+  E.satMix.gain.setTargetAtTime(E.fx.saturation,now,tc);
+  E.chorusDry.gain.setTargetAtTime(1-E.fx.chorus*.5,now,tc);
+  E.chorusWet.gain.setTargetAtTime(E.fx.chorus/3,now,tc);
+  E.echoGainL.gain.setTargetAtTime(E.fx.echo*.8,now,tc);
+  E.echoGainR.gain.setTargetAtTime(E.fx.echo*.8,now,tc);
+  E.verbIn.gain.setTargetAtTime(.5,now,tc);
+  E.verbOut.gain.setTargetAtTime(E.fx.verb*(.25+P.roomSize*.85),now,tc);
+  E.hissGain.gain.setTargetAtTime(E.fx.hiss,now,tc);
+}
+function setFx(fx){E.fx=Object.assign({saturation:0,chorus:0,echo:0,verb:0,hiss:0},fx);applyKnobs();}
+/* A stop's sandbox: tracks every source & timer so switching leaves nothing behind. */
+function makeStop(){
+  const ctx=AC;
+  const out=ctx.createGain();out.gain.value=0;out.connect(E.fxIn);
+  const sources=[],timers=[];let disposed=false;
+  return {
+    out,
+    src(node){sources.push(node);return node;},
+    every(ms,fn){const t=setInterval(()=>{if(!disposed)fn();},ms);timers.push(t);return t;},
+    after(ms,fn){const t=setTimeout(()=>{if(!disposed)fn();},ms);timers.push(t);return t;},
+    fadeIn(sec){out.gain.cancelScheduledValues(ctx.currentTime);
+      out.gain.setValueAtTime(out.gain.value,ctx.currentTime);
+      out.gain.linearRampToValueAtTime(1,ctx.currentTime+(sec||2.5));},
+    dispose(){
+      if(disposed)return;disposed=true;
+      timers.forEach(t=>{clearInterval(t);clearTimeout(t);});
+      const now=ctx.currentTime;
+      out.gain.cancelScheduledValues(now);
+      out.gain.setValueAtTime(out.gain.value,now);
+      out.gain.linearRampToValueAtTime(0,now+.9);
+      setTimeout(()=>{
+        for(const s of sources){try{s.stop();}catch(e){} try{s.disconnect();}catch(e){}}
+        try{out.disconnect();}catch(e){}
+      },1100);
+    }
+  };
+}
+/* ============ stop builders ============ */
+const RATIOS13=[1,16/15,9/8,6/5,5/4,4/3,45/32,3/2,8/5,5/3,9/5,15/8,2];
+const ROOT_CHOICES=[1,9/8,6/5,4/3,3/2,8/5];
+/* The drone family: v2 plain, v6 full, v7 fixed cycle. */
+function buildDrone(S,opts){
+  const ctx=AC,ratios=opts.ratios;
+  const bus=ctx.createGain();bus.gain.value=.45;bus.connect(S.out);
+  const voices=ratios.map((ratio,i)=>{
+    const osc=S.src(ctx.createOscillator());osc.type='sine';
+    const g=ctx.createGain();g.gain.value=0;
+    osc.connect(g);g.connect(bus);osc.start();
+    return {ratio,i,osc,g,env:smoothNoise(),drift:smoothNoise(),
+      fadeMul:.4+((i*37)%10)/10*1.2,driftRate:.03+((i*53)%10)/10*.06};
+  });
+  let sub=null,subGain=null;
+  if(opts.sub){sub=S.src(ctx.createOscillator());sub.type='sine';
+    subGain=ctx.createGain();subGain.gain.value=0;
+    sub.connect(subGain);subGain.connect(S.out);sub.start();}
+  let keyRatio=1,keyTarget=1,cycleIdx=0,cycleT=0;
+  const rootDrift=smoothNoise(),wow=smoothNoise(),subEnv=smoothNoise();
+  let last=ctx.currentTime;
+  S.every(50,()=>{
+    const now=ctx.currentTime,dt=Math.min(.2,now-last);last=now;
+    if(opts.cycle){ /* v7: fixed 0,-4,-8 loop, sped up for the demo */
+      cycleT+=dt;
+      if(cycleT>=opts.cycle.stepSec){cycleT=0;cycleIdx=(cycleIdx+1)%3;
+        keyTarget=Math.pow(2,[0,-4,-8][cycleIdx]/12);
+        if(opts.onCycle)opts.onCycle(cycleIdx);}
+      keyRatio+=(keyTarget-keyRatio)*Math.min(1,dt/1.6);
+    }else if(opts.wander){
+      if(Math.random()<dt*0.005)keyTarget=ROOT_CHOICES[Math.floor(Math.random()*ROOT_CHOICES.length)];
+      keyRatio+=(keyTarget-keyRatio)*Math.min(1,dt/7);
+    }
+    const driftF=opts.wander?Math.pow(2,rootDrift(dt*.02)*.2):1;
+    const wowF=opts.wow?Math.pow(2,(wow(dt*P.wowRate*2.2)*P.wowAmt)/12):1;
+    const root=P.freq*keyRatio*driftF*wowF;
+    for(const v of voices){
+      const d=Math.pow(2,(v.drift(dt*v.driftRate*2.2)*.02)/12);
+      v.osc.frequency.setTargetAtTime(root*v.ratio*d,now,.1);
+      const env=Math.pow(Math.max(0,(v.env(dt*P.fadeRate*v.fadeMul*2.2)+1)/2),3);
+      const on=P.spread>(v.i/ratios.length)?1:0;
+      v.g.gain.setTargetAtTime(env*on/Math.sqrt(v.i+1)*.5,now,.15);
+    }
+    if(sub){sub.frequency.setTargetAtTime(root/2,now,.1);
+      subGain.gain.setTargetAtTime(Math.pow((subEnv(dt*.11)+1)/2,2)*P.subAmt*.5,now,.2);}
+    if(opts.accents&&Math.random()<dt*P.accentDensity){
+      const choices=ratios.concat([5/2,8/3,3]);
+      const r=choices[Math.floor(Math.random()*choices.length)];
+      const o=S.src(ctx.createOscillator());o.type='sine';o.frequency.value=root*r*2;
+      const g=ctx.createGain();const dur=2+Math.random()*4;
+      g.gain.setValueAtTime(0,now);
+      g.gain.linearRampToValueAtTime(.075,now+.01);
+      g.gain.exponentialRampToValueAtTime(.0001,now+dur);
+      o.connect(g);g.connect(S.out);o.start(now);o.stop(now+dur+.1);
+    }
+  });
+}
+/* The swarm: 24 detuned voices gliding through the chord book. */
+const CHORD_BOOK=[
+ {ratios:[1,3/2,2],density:.3,oct:2,name:'Genesis (open 5th, fragile)'},
+ {ratios:[1,5/4,3/2,2,5/2],density:.55,oct:3,name:'Rising (major, filling in)'},
+ {ratios:[1,5/4,3/2,2,5/2,3,15/4,4],density:1,oct:5,name:'Convergence (massive major)'},
+ {ratios:[1,4/3,3/2,2,8/3],density:.6,oct:3,name:'Suspension (sus4, unresolved)'},
+ {ratios:[1,6/5,3/2,2,12/5],density:.7,oct:3,name:'Shadow (minor-tinged)'},
+ {ratios:[1,2],density:.2,oct:4,name:'Fragile Echo (near-empty)'},
+ {ratios:[1,5/4,3/2,15/8,2,5/2,15/4],density:.85,oct:4,name:'Resolution (warm major7)'},
+ {ratios:[1,9/8,5/4,4/3,3/2,5/3,2],density:1,oct:5,name:'Vast (wide, full cluster)'}];
+function buildSwarm(S,onChord){
+  const ctx=AC,N=24;
+  const lp=ctx.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1400;lp.Q.value=.5;
+  const bus=ctx.createGain();bus.gain.value=.5;bus.connect(lp);lp.connect(S.out);
+  const voices=[];
+  for(let i=0;i<N;i++){
+    const osc=S.src(ctx.createOscillator());osc.type=i%3?'sawtooth':'triangle';
+    const g=ctx.createGain();g.gain.value=0;
+    const pan=ctx.createStereoPanner?ctx.createStereoPanner():ctx.createGain();
+    if(pan.pan)pan.pan.value=(i/(N-1))*1.6-.8;
+    osc.connect(g);g.connect(pan);pan.connect(bus);osc.start();
+    voices.push({osc,g,detune:(Math.random()*2-1)*14,rank:Math.random()});
+  }
+  let idx=-1;
+  const next=()=>{
+    idx=(idx+1)%CHORD_BOOK.length;
+    const ch=CHORD_BOOK[idx],now=ctx.currentTime;
+    const base=P.freq*1.5;
+    const targets=[];
+    for(let o=0;o<ch.oct;o++)for(const r of ch.ratios)targets.push(base*r*Math.pow(2,o));
+    voices.forEach((v,i)=>{
+      const active=v.rank<Math.min(1,ch.density*(0.4+P.spread));
+      const f=targets[i%targets.length]*Math.pow(2,v.detune/1200);
+      v.osc.frequency.cancelScheduledValues(now);
+      v.osc.frequency.setValueAtTime(Math.max(30,v.osc.frequency.value||f),now);
+      v.osc.frequency.exponentialRampToValueAtTime(Math.max(30,f),now+7+Math.random()*4);
+      v.g.gain.setTargetAtTime(active?.028:0,now,2.2);
+    });
+    if(onChord)onChord(ch.name);
+  };
+  next();
+  S.every(17000,next);
+}
+/* Wandering Chords: three warm notes at a time, walking. */
+const PALETTE=[
+ {ratios:[1,5/4,3/2],name:'Major'},{ratios:[1,6/5,3/2],name:'Minor'},
+ {ratios:[1,9/8,3/2],name:'Sus2'},{ratios:[1,4/3,3/2],name:'Sus4'},
+ {ratios:[1,4/3,16/9],name:'Quartal stack'},{ratios:[1,9/8,5/4],name:'Open (no 5th)'},
+ {ratios:[1,6/5,9/5],name:'Minor7-flavor'},{ratios:[1,5/4,15/8],name:'Major7-flavor'},
+ {ratios:[1,45/32,3/2],name:'Lydian (#4)'},{ratios:[1,3/2,2],name:'Open 5th + octave'}];
+function buildWandering(S,onChord){
+  const ctx=AC;
+  let rootLog=Math.log2(90),lastIdx=-1,currentFreqs=[90,112.5,135];
+  function voice(freq,amp,dur,percussive){
+    const now=ctx.currentTime;
+    const g=ctx.createGain();g.gain.value=0;g.connect(S.out);
+    const vib=S.src(ctx.createOscillator());vib.frequency.value=4*(0.8+Math.random()*.4);
+    const vibG=ctx.createGain();vibG.gain.value=freq*.004;vib.connect(vibG);
+    for(const cents of [-2,2]){
+      const o=S.src(ctx.createOscillator());o.type='sine';
+      o.frequency.value=freq*Math.pow(2,cents/1200);
+      vibG.connect(o.frequency);o.connect(g);o.start(now);o.stop(now+dur+1);
+    }
+    const tri=S.src(ctx.createOscillator());tri.type='triangle';tri.frequency.value=freq;
+    const tg=ctx.createGain();tg.gain.value=.18;tri.connect(tg);tg.connect(g);
+    tri.start(now);tri.stop(now+dur+1);
+    vib.start(now);vib.stop(now+dur+1);
+    const attack=percussive?.05:2,release=percussive?3+Math.random()*3:7;
+    g.gain.linearRampToValueAtTime(amp,now+attack);
+    g.gain.linearRampToValueAtTime(amp*.7,now+attack+3);
+    g.gain.setValueAtTime(amp*.7,Math.max(now+attack+3,now+dur-release));
+    g.gain.linearRampToValueAtTime(0,now+dur);
+  }
+  function chord(){
+    let idx=Math.floor(Math.random()*PALETTE.length);
+    if(idx===lastIdx)idx=(idx+1)%PALETTE.length;
+    lastIdx=idx;
+    rootLog=Math.min(Math.log2(90)+.3,Math.max(Math.log2(90)-.3,
+      rootLog+(Math.random()*2-1)*.08));
+    const root=Math.pow(2,rootLog)*(P.freq/55);
+    const dur=15+Math.random()*7; /* original: 20–40 s */
+    currentFreqs=PALETTE[idx].ratios.map((r,i)=>root*r*(i===2&&Math.random()<.4?2:1));
+    currentFreqs.forEach(f=>voice(f,.11+Math.random()*.05,dur,false));
+    if(onChord)onChord(PALETTE[idx].name);
+    S.after(dur*1000,chord);
+  }
+  function accent(){
+    if(Math.random()<.4){
+      const f=currentFreqs[Math.floor(Math.random()*currentFreqs.length)]*
+        [1,2,.5][Math.floor(Math.random()*3)];
+      voice(f,.05,5,true);
+    }
+    S.after(3000+Math.random()*7000,accent);
+  }
+  chord();S.after(4000,accent);
+}
+/* Synthwave: 96 bpm, kick/snare/bass, deliberately corny. */
+function buildSynthwave(S){
+  const ctx=AC,bpm=96,stepDur=60/bpm/4; /* 16ths */
+  const roots=[110,87.31,130.81,98];     /* Am F C G */
+  const chordTones=[[220,261.63,329.63],[174.61,220,261.63],
+                    [261.63,329.63,392],[196,246.94,293.66]];
+  let step=0,nextTime=ctx.currentTime+.1;
+  function kick(t){
+    const o=S.src(ctx.createOscillator()),g=ctx.createGain();
+    o.frequency.setValueAtTime(150,t);
+    o.frequency.exponentialRampToValueAtTime(45,t+.12);
+    g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.28);
+    o.connect(g);g.connect(S.out);o.start(t);o.stop(t+.3);
+  }
+  function noiseHit(t,dur,filterType,freq,amp){
+    const src=S.src(ctx.createBufferSource());src.buffer=E.noiseBuf;
+    src.loop=true;src.playbackRate.value=1.7;
+    const f=ctx.createBiquadFilter();f.type=filterType;f.frequency.value=freq;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(amp,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    src.connect(f);f.connect(g);g.connect(S.out);src.start(t);src.stop(t+dur+.05);
+  }
+  function bass(t,freq,dur){
+    const o=S.src(ctx.createOscillator());o.type='sawtooth';o.frequency.value=freq;
+    const f=ctx.createBiquadFilter();f.type='lowpass';
+    f.frequency.setValueAtTime(900,t);
+    f.frequency.exponentialRampToValueAtTime(220,t+dur);
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(.22,t);
+    g.gain.setValueAtTime(.22,t+dur-.03);
+    g.gain.linearRampToValueAtTime(0,t+dur);
+    o.connect(f);f.connect(g);g.connect(S.out);o.start(t);o.stop(t+dur+.05);
+  }
+  function pad(t,freqs,dur){
+    for(const fq of freqs)for(const det of[-6,6]){
+      const o=S.src(ctx.createOscillator());o.type='sawtooth';
+      o.frequency.value=fq;o.detune.value=det;
+      const f=ctx.createBiquadFilter();f.type='lowpass';f.frequency.value=1100;
+      const g=ctx.createGain();
+      g.gain.setValueAtTime(0,t);
+      g.gain.linearRampToValueAtTime(.035,t+.4);
+      g.gain.setValueAtTime(.035,t+dur-.4);
+      g.gain.linearRampToValueAtTime(0,t+dur);
+      o.connect(f);f.connect(g);g.connect(S.out);o.start(t);o.stop(t+dur+.05);
+    }
+  }
+  function arp(t,freq){
+    const o=S.src(ctx.createOscillator());o.type='square';o.frequency.value=freq*2;
+    const g=ctx.createGain();
+    g.gain.setValueAtTime(.045,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);
+    o.connect(g);g.connect(S.out);o.start(t);o.stop(t+.2);
+  }
+  S.every(40,()=>{
+    while(nextTime<ctx.currentTime+.18){
+      const bar=Math.floor(step/16)%4,s16=step%16,t=nextTime;
+      if(s16%4===0)kick(t);
+      if(s16===4||s16===12)noiseHit(t,.16,'bandpass',1800,.5);
+      if(s16%2===0)noiseHit(t,.04,'highpass',7000,s16%4===2?.16:.07);
+      if(s16%2===0)bass(t,roots[bar]*(s16===14?1.5:1),stepDur*1.9); /* way way way longer */
+      if(s16===0)pad(t,chordTones[bar],stepDur*16);
+      arp(t,chordTones[bar][step%3]*2);
+      step++;nextTime+=stepDur;
+    }
+  });
+}
+/* ============ the stops ============ */
+const STOPS=[
+ {id:'v2',when:'Stop 1 · the idea, working',title:'Version 2 — pure intervals',
+  quote:'okay I am liking it',
+  body:'Ten just-intonation intervals over one root, each fading in and out on its own clock. No effects, no journey, no beat — resonant natural harmonies, exactly as asked. This was the whole project in one patch, and it already worked.',
+  fx:{verb:.25},
+  build(S){buildDrone(S,{ratios:[1,5/4,4/3,3/2,5/3,2,9/4,5/2,8/3,3]});}},
+ {id:'v6',when:'Browser recreation · the peak',title:'Version 6 — vaporwave, playable',
+  quote:'loving it',
+  body:'Tape wobble, chorus, warm saturation, a little hiss, long echoes, a cavern of reverb. The root wanders and glides between keys, so it never audibly repeats. If one version belonged in the box on the wall, it was this one. The knobs above are live — this is the version they were designed for.',
+  fx:{saturation:P.saturation,chorus:P.chorusAmt,echo:P.echoAmt,verb:1,hiss:P.hissAmt},
+  build(S){buildDrone(S,{ratios:RATIOS13,sub:true,wander:true,wow:true,accents:true});}},
+ {id:'v7',when:'Stop 3 · the rule breaks',title:'Version 7 — Giant Steps',
+  quote:null,
+  body:'Same beautiful drone, one change: the root now cycles 0, −4, −8 semitones — Coltrane changes stretched to minutes — in a fixed loop, forever. Nobody said it out loud, but “never repeats” just left the building. The cycle here is sped up (originally about three minutes around) so you can hear it come back. Listen for the moment you recognize where you are.',
+  fx:{saturation:P.saturation,chorus:P.chorusAmt,echo:P.echoAmt,verb:1,hiss:P.hissAmt},
+  build(S,st){buildDrone(S,{ratios:RATIOS13,sub:true,wow:true,accents:true,
+    cycle:{stepSec:12},onCycle:i=>st('chord '+(i+1)+' of 3 — it will come around again')});}},
+ {id:'swarm',when:'Stop 4 · exploring',title:'The swarm — deep note journey',
+  quote:'i like that it sounds like something powerful and far away but close enough to worry about',
+  body:'After v9 Taylor said he liked where the program was at, and asked for a totally new one from scratch. Twenty-four detuned voices glide between massive chords — Genesis, Convergence, Vast. A great sound. Also: nobody falls asleep to something close enough to worry about.',
+  fx:{verb:1.1,echo:.25},
+  build(S,st){buildSwarm(S,name=>st('now: '+name));}},
+ {id:'wandering',when:'Stop 5 · the road back',title:'Wandering Chords',
+  quote:null,
+  body:'Three warm notes at a time, lots of reverb, a bit percussive, a bit wobbly, walking around — read that request back and it is nearly the original brief. No verdict was ever recorded; the chat just ends. The road back that nobody noticed, playing to an empty room.',
+  fx:{verb:1,echo:.35,chorus:.15},
+  build(S,st){buildWandering(S,name=>st('chord: '+name));}},
+ {id:'synthwave',when:'Stop 6 · the bottom of the drift',title:'Synthwave — the one he hated',
+  quote:'make the bass way way way longer, it still sounds like shit',
+  quote2:'okay scrap it all, I hate it. sounds really corny',
+  body:'By now the drone was switched off inside its own project — there is a comment in the file that says so — and a composition engine had taken over. Then inspiration struck: 96 bpm, kick, snare, bass. A sleep machine, this is not. It is included because a wall of starts puts a play button on the corny ones too.',
+  fx:{verb:.45,echo:.3},
+  build(S){buildSynthwave(S);}}
+];
+const stopsEl=$('stops');
+for(const stop of STOPS.filter(s=>s.id==='v6')){
+  const card=document.createElement('section');card.className='stop';card.id='stop-'+stop.id;
+  card.innerHTML=`<div class="when">${stop.when}</div><h3>${stop.title}</h3>
+    ${stop.quote?`<p class="quote">${stop.quote}</p>`:''}
+    ${stop.quote2?`<p class="quote">${stop.quote2}</p>`:''}
+    <p>${stop.body}</p>
+    <button id="btn-${stop.id}">▶&nbsp; Play this stop</button>
+    <span class="status" id="status-${stop.id}"></span>`;
+  stopsEl.appendChild(card);
+  stop.card=card;stop.btn=card.querySelector('button');stop.statusEl=card.querySelector('.status');
+  stop.btn.addEventListener('click',()=>toggleStop(stop));
+}
+function setStatus(stop,text){stop.statusEl.textContent=text||'';}
+function stopCurrent(){
+  if(!current)return;
+  current.S.dispose();
+  current.stop.btn.innerHTML='▶&nbsp; Play this stop';
+  current.stop.btn.classList.remove('on');
+  current.stop.card.classList.remove('playing');
+  setStatus(current.stop,'');
+  current=null;
+}
+function toggleStop(stop){
+  document.querySelectorAll('audio').forEach(a=>a.pause());
+  ensureEngine();
+  if(AC.state==='suspended')AC.resume();
+  if(current&&current.stop===stop){stopCurrent();setFx({});return;}
+  stopCurrent();
+  setFx(stop.fx);
+  const S=makeStop();
+  stop.build(S,text=>{if(current&&current.stop===stop)setStatus(stop,text);});
+  S.fadeIn(stop.id==='synthwave'?.6:2.5);
+  current={stop,S};
+  stop.btn.innerHTML='■&nbsp; Stop';
+  stop.btn.classList.add('on');
+  stop.card.classList.add('playing');
+  if(stop.id==='v7')setStatus(stop,'chord 1 of 3 — it will come around again');
+}
+document.querySelectorAll('audio').forEach(a=>a.addEventListener('play',()=>{
+  document.querySelectorAll('audio').forEach(b=>{if(b!==a)b.pause();});
+  if(current){stopCurrent();setFx({});}
+}));
+</script>
+<script data-goatcounter="https://taylorfontenot.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+</body></html>

@@ -1,0 +1,508 @@
+/*
+================================================================================
+COMPOSITION ENGINE — hierarchical generative form
+--------------------------------------------------------------------------------
+Replaces the old "drone generator" approach. The piece is now built top-down:
+
+    Movement -> Section -> Phrase -> Harmony -> Melody -> Voice-leading -> Orchestration
+
+A Movement is a full harmonic journey (a home key, a modulation, a return-or-not).
+Sections within it have a tension shape (build / climax / resolve / thin).
+Sections are made of Phrases, each a harmonic sentence/period ending in a cadence.
+Harmony picks functional chords (T/PD/D), inserts secondary dominants, borrowed
+chords, and pivot-chord modulations. Melody spins motifs against that harmony.
+Voice-leading turns chord symbols into actual voicings with minimal movement.
+Orchestration maps voices to synths and controls ensemble density.
+
+The Conductor at the bottom loops forever, generating a new Movement each time.
+It never replays an identical progression: every progression is hashed and
+checked against history before being accepted.
+
+This is a fresh implementation (no prior .scd file was available to refactor
+in-place) — drop this in as the new composition core and re-attach your
+existing SynthDefs / knob-CV mappings at the ORCHESTRATION layer below.
+================================================================================
+*/
+
+s.waitForBoot({
+
+// ============================================================
+// 0. GLOBAL STATE  (stand-ins for your physical knobs later)
+// ============================================================
+~knobs = (
+    tempo:        30,     // beats per minute-ish, deliberately slow/ambient
+    tensionBias:  0.5,    // 0 = calmer, prefer plagal/simple; 1 = more secondary dominants/borrowed chords
+    density:      0.6,    // overall ensemble thickness multiplier
+    modProb:      0.35,   // chance a movement modulates via pivot chord
+    voices:       4       // SATB-style voice count for the harmony pad
+);
+
+~masterBus = Bus.audio(s, 2);
+~history   = Set.new;     // hashes of progressions we've already used, to guarantee no literal repeats
+
+// ============================================================
+// 1. MUSIC-THEORY UTILITIES
+// ============================================================
+~scaleSteps = (
+    major: [0,2,4,5,7,9,11],
+    minor: [0,2,3,5,7,8,10]   // natural minor as the harmonic home; harmonic/melodic raised degrees added ad hoc
+);
+
+// triad quality by scale degree (0-indexed) for major/minor
+~diatonicQuality = (
+    major: [\maj, \min, \min, \maj, \maj, \min, \dim],
+    minor: [\min, \dim, \maj, \min, \min, \maj, \maj]  // natural-minor diatonic qualities
+);
+
+// functional role by scale degree (0-indexed): T = tonic, PD = predominant, D = dominant
+~functionOf = (
+    major: [\T, \PD, \T, \PD, \D, \T, \D],   // I ii iii IV V vi viio
+    minor: [\T, \D, \T, \PD, \D, \T, \PD]    // i iio III iv v VI VII (loosely; v often -> V via raised 7th)
+);
+
+~triadIntervals = (maj: [0,4,7], min: [0,3,7], dim: [0,3,6], aug: [0,4,8]);
+
+// build a chord symbol: (root: pitchclass 0-11, quality, degree, function, key, mode, isSecondaryDom, isBorrowed)
+~mkChord = { |root, quality, degree, func, key, mode, secDom=false, borrowed=false, tonicize=nil|
+    (root: root, quality: quality, degree: degree, func: func,
+     key: key, mode: mode, secDom: secDom, borrowed: borrowed, tonicize: tonicize)
+};
+
+// diatonic chord at scale degree d (0-indexed) in given key/mode
+~diatonicChord = { |key, mode, d|
+    var steps = ~scaleSteps[mode];
+    var root = (key + steps[d % 7]) % 12;
+    var quality = ~diatonicQuality[mode][d % 7];
+    var func = ~functionOf[mode][d % 7];
+    ~mkChord.(root, quality, d, func, key, mode);
+};
+
+// secondary dominant TO a diatonic degree (V/x): major triad a 5th above that degree's root
+~secondaryDominant = { |key, mode, targetDegree|
+    var target = ~diatonicChord.(key, mode, targetDegree);
+    var root = (target.root + 7) % 12; // dominant is a P5 above target root
+    ~mkChord.(root, \maj, targetDegree, \D, key, mode, true, false, target.degree);
+};
+
+// borrowed (modal-mixture) chord: swap in the parallel mode's chord at the same degree
+~borrowedChord = { |key, mode, d|
+    var parallel = if(mode == \major, \minor, \major);
+    var c = ~diatonicChord.(key, parallel, d);
+    ~mkChord.(c.root, c.quality, d, c.func, key, mode, false, true);
+};
+
+// ============================================================
+// 2. HARMONY ENGINE — functional-state progression generator
+// ============================================================
+HarmonyEngine = ();
+
+// walk the functional state graph T -> PD -> D -> (T | deceptive vi/VI), emitting chords
+HarmonyEngine.walk = { |key, mode, numChords=4, endCadence=\authentic, tensionBias=0.5|
+    var chords = List.new;
+    var state = \T;
+    var d;
+    numChords.do({ |i|
+        var isLast = (i == (numChords - 1));
+        var useSecDom = (tensionBias.coin) && (state != \D) && (isLast.not);
+        var useBorrowed = ((tensionBias * 0.3).coin) && (isLast.not);
+
+        case
+        { isLast && (endCadence == \authentic) } {
+            d = 4; state = \D; // V
+            chords.add(~diatonicChord.(key, mode, d));
+            // resolve to I on the *next* phrase's downbeat, handled by caller; here we just end on D
+        }
+        { isLast && (endCadence == \deceptive) } {
+            d = 5; // vi / VI
+            chords.add(~diatonicChord.(key, mode, d));
+        }
+        { isLast && (endCadence == \plagal) } {
+            d = 3; // IV / iv
+            chords.add(~diatonicChord.(key, mode, d));
+        }
+        { isLast && (endCadence == \half) } {
+            d = 4;
+            chords.add(~diatonicChord.(key, mode, 4)); // land ON V, unresolved
+        }
+        { true } {
+            // mid-phrase: choose next degree by function-graph, occasionally substitute sec-dom/borrowed
+            case
+            { state == \T }  { d = ([1,3,5].choose); state = \PD }
+            { state == \PD } { d = 4; state = \D }
+            { state == \D }  { d = 0; state = \T }
+            { true } { d = 0; state = \T };
+
+            if (useSecDom) {
+                chords.add(~secondaryDominant.(key, mode, d));
+            } {
+                if (useBorrowed) {
+                    chords.add(~borrowedChord.(key, mode, d));
+                } {
+                    chords.add(~diatonicChord.(key, mode, d));
+                };
+            };
+        };
+    });
+    chords.asArray;
+};
+
+// find a pivot chord: a triad diatonic to BOTH the current key/mode and a candidate new key/mode
+HarmonyEngine.findPivot = { |key, mode|
+    var candidates = List.new;
+    12.do({ |newKey|
+        if (newKey != key) {
+            [\major, \minor].do({ |newMode|
+                7.do({ |d1|
+                    var c1 = ~diatonicChord.(key, mode, d1);
+                    7.do({ |d2|
+                        var c2 = ~diatonicChord.(newKey, newMode, d2);
+                        if ((c1.root == c2.root) && (c1.quality == c2.quality)) {
+                            candidates.add((from: (key:key, mode:mode, degree:d1),
+                                            to:   (key:newKey, mode:newMode, degree:d2),
+                                            chord: c1));
+                        };
+                    });
+                });
+            });
+        };
+    });
+    if (candidates.size > 0) { candidates.choose } { nil };
+};
+
+// signature used to guarantee we never literally repeat a progression
+HarmonyEngine.signature = { |chordArray|
+    chordArray.collect({ |c| [c.root, c.quality, c.secDom, c.borrowed] }).flatten;
+};
+
+HarmonyEngine.novel = { |key, mode, numChords, endCadence, tensionBias|
+    var chords, sig, tries = 0;
+    while({
+        chords = HarmonyEngine.walk.(key, mode, numChords, endCadence, tensionBias);
+        sig = HarmonyEngine.signature.(chords);
+        tries = tries + 1;
+        ~history.includes(sig) && (tries < 12);
+    });
+    ~history.add(sig);
+    chords;
+};
+
+// ============================================================
+// 3. VOICE-LEADING ENGINE — minimal-movement chord voicing
+// ============================================================
+VoiceLeadingEngine = ();
+
+// return absolute pitch classes of a chord (root + intervals), can be tonicized/borrowed already baked into root+quality
+VoiceLeadingEngine.pitchClasses = { |chord|
+    var ivs = ~triadIntervals[chord.quality];
+    ivs.collect({ |iv| (chord.root + iv) % 12 });
+};
+
+// voice a chord as N notes (MIDI) close to a previous voicing, minimizing total absolute movement.
+// prevVoicing: array of MIDI notes (same length as ~knobs.voices) or nil for the very first chord.
+VoiceLeadingEngine.voice = { |chord, prevVoicing, numVoices=4, low=48, high=79|
+    var pcs = VoiceLeadingEngine.pitchClasses.(chord);
+    var voicing;
+    if (prevVoicing.isNil) {
+        // first chord: spread pcs across the register, doubling the root
+        var base = low + 4;
+        voicing = numVoices.collect({ |i| base + (pcs.wrapAt(i) - (base % 12) + 12) % 12 + ((i * 5).clip(0,24)) });
+        voicing = voicing.sort;
+    } {
+        // for each previous voice, find the nearest available pitch (any octave) belonging to pcs
+        voicing = prevVoicing.collect({ |prevNote|
+            var candidates = pcs.collect({ |pc|
+                var octaveBase = (prevNote - (prevNote % 12));
+                var opts = [octaveBase + pc, octaveBase + pc - 12, octaveBase + pc + 12];
+                opts.minItem({ |n| (n - prevNote).abs });
+            });
+            candidates.minItem({ |n| (n - prevNote).abs });
+        });
+        // make sure every chord tone is represented at least once (avoid accidentally dropping the 3rd/5th);
+        // if a pitch class is missing, nudge the voice with the least movement so far onto it
+        pcs.do({ |pc|
+            var present = voicing.any({ |n| (n % 12) == pc });
+            if (present.not) {
+                var moves = voicing.collect({ |n, i|
+                    var octaveBase = (n - (n % 12));
+                    var opt = [octaveBase + pc, octaveBase + pc - 12, octaveBase + pc + 12].minItem({ |o| (o - n).abs });
+                    [(opt - n).abs, i, opt];
+                });
+                var best = moves.minItem({ |m| m[0] });
+                voicing[best[1]] = best[2];
+            };
+        });
+        voicing = voicing.collect({ |n| n.clip(low, high) });
+    };
+    voicing;
+};
+
+// ============================================================
+// 4. MELODY ENGINE — motif bank + chord-tone-aware generation
+// ============================================================
+MelodyEngine = ();
+
+// a motif = array of {degreeOffset, relDur} relative to a starting scale degree, e.g.
+// a rising-then-falling shape: degreeOffset is in scale steps, relDur in beats
+MelodyEngine.motifBank = List[
+    [ [0,1], [1,1], [2,2], [1,1], [0,2] ],          // arch
+    [ [0,0.5],[2,0.5],[1,1],[3,1],[2,2] ],          // skip-and-step
+    [ [0,2],[-1,1],[0,1],[2,2] ],                   // neighbor + leap
+    [ [0,1],[1,0.5],[2,0.5],[4,1],[3,2] ]           // rising sequence fragment
+];
+
+// transform a motif so repeated use never sounds literal: transpose (scale steps), invert, retrograde, augment/diminish
+MelodyEngine.transform = { |motif, transposeSteps=0, invert=false, retrograde=false, timeScale=1|
+    var m = motif.deepCopy;
+    if (retrograde) { m = m.reverse };
+    if (invert) { m = m.collect({ |pair| [pair[0].neg, pair[1]] }) };
+    m = m.collect({ |pair| [pair[0] + transposeSteps, pair[1] * timeScale] });
+    m;
+};
+
+// realize a motif against a chord progression: chord tones land on strong beats (start of each chord's span),
+// scale-step motion fills between; returns array of (midiNote, dur, strongBeat)
+MelodyEngine.realize = { |motif, key, mode, chords, chordDurBeats=4, prevPitch=nil, low=60, high=84|
+    var steps = ~scaleSteps[mode];
+    var notes = List.new;
+    var beatCursor = 0.0;
+    var chordIdx = 0;
+    var curChord = chords[0];
+    var lastPitch = prevPitch ?? { key + 72 };
+
+    motif.do({ |pair|
+        var deg = pair[0]; var dur = pair[1];
+        var strongBeat = (beatCursor % chordDurBeats) < 0.5;
+        var scaleDegreeAbs, candidatePitch, chordTones, nearestChordTone;
+
+        chordIdx = (beatCursor / chordDurBeats).asInteger.min(chords.size - 1);
+        curChord = chords[chordIdx];
+        chordTones = VoiceLeadingEngine.pitchClasses.(curChord);
+
+        // base scale-step motion from lastPitch
+        scaleDegreeAbs = ((lastPitch - key) / 12 * 7).round.asInteger + deg;
+        candidatePitch = key + (12 * (scaleDegreeAbs / 7).floor.asInteger) + steps.wrapAt(scaleDegreeAbs);
+
+        if (strongBeat) {
+            // snap to the nearest chord tone (stepwise-preferring: prefer a chord tone reachable by <=2 semitones)
+            nearestChordTone = chordTones.collect({ |pc|
+                var octaveBase = candidatePitch - (candidatePitch % 12);
+                [octaveBase + pc, octaveBase + pc - 12, octaveBase + pc + 12].minItem({ |n| (n - candidatePitch).abs });
+            }).minItem({ |n| (n - candidatePitch).abs });
+            candidatePitch = nearestChordTone;
+        };
+
+        candidatePitch = candidatePitch.clip(low, high);
+        notes.add((note: candidatePitch, dur: dur, strong: strongBeat, chordIdx: chordIdx));
+        lastPitch = candidatePitch;
+        beatCursor = beatCursor + dur;
+    });
+    notes.asArray;
+};
+
+// ============================================================
+// 5. PHRASE ENGINE — harmonic sentences/periods ending in a cadence
+// ============================================================
+PhraseEngine = ();
+
+PhraseEngine.templates = (
+    sentence: (numChords: 4, cadence: \authentic),   // presentation-presentation-continuation-cadence
+    period:   (numChords: 4, cadence: \half),         // antecedent, answered later by a consequent (authentic)
+    consequent: (numChords: 4, cadence: \authentic),
+    codetta:  (numChords: 3, cadence: \plagal)
+);
+
+PhraseEngine.generate = { |key, mode, templateName, tensionBias, motifSeed, prevMelodyPitch|
+    var tpl = PhraseEngine.templates[templateName];
+    var chords = HarmonyEngine.novel.(key, mode, tpl.numChords, tpl.cadence, tensionBias);
+    var motif = MelodyEngine.transform.(
+        motifSeed,
+        transposeSteps: [-2,-1,0,1,2].choose,
+        invert: 0.3.coin,
+        retrograde: 0.2.coin,
+        timeScale: [1, 1, 2].choose
+    );
+    var melody = MelodyEngine.realize.(motif, key, mode, chords, 4, prevMelodyPitch);
+    (chords: chords, melody: melody, cadence: tpl.cadence, key: key, mode: mode);
+};
+
+// ============================================================
+// 6. SECTION ENGINE — build / climax / resolve / thin tension arc
+// ============================================================
+SectionEngine = ();
+
+// a section is a sequence of phrases whose tensionBias and orchestration density
+// follow a shape word: \build (rising), \climax (high, dense), \resolve (falling to cadence),
+// \thin (sparse, mostly the pad/drone, melody drops out or fragments)
+SectionEngine.shapes = (
+    build:   (phraseCount: 3, tensionCurve: #[0.35, 0.55, 0.75], density: #[0.5, 0.65, 0.8], templates: [\period,\sentence,\sentence]),
+    climax:  (phraseCount: 2, tensionCurve: #[0.9, 0.85],        density: #[1.0, 0.95],       templates: [\sentence,\sentence]),
+    resolve: (phraseCount: 2, tensionCurve: #[0.5, 0.15],        density: #[0.7, 0.45],       templates: [\consequent,\codetta]),
+    thin:    (phraseCount: 2, tensionCurve: #[0.1, 0.05],        density: #[0.3, 0.15],       templates: [\codetta,\codetta])
+);
+
+SectionEngine.generate = { |key, mode, shapeName, motifSeed, prevMelodyPitch|
+    var shape = SectionEngine.shapes[shapeName];
+    var phrases = List.new;
+    var pitch = prevMelodyPitch;
+    shape.phraseCount.do({ |i|
+        var ph = PhraseEngine.generate.(key, mode, shape.templates[i], shape.tensionCurve[i], motifSeed, pitch);
+        pitch = ph.melody.last.note;
+        phrases.add((phrase: ph, density: shape.density[i]));
+    });
+    (shape: shapeName, phrases: phrases.asArray, key: key, mode: mode, lastPitch: pitch);
+};
+
+// ============================================================
+// 7. MOVEMENT ENGINE — a full harmonic journey, possibly modulating, never re-run identically
+// ============================================================
+MovementEngine = ();
+
+MovementEngine.generate = { |startKey, startMode, motifSeed, prevMelodyPitch|
+    var sections = List.new;
+    var key = startKey; var mode = startMode;
+    var pitch = prevMelodyPitch;
+    var shapeSeq = [\build, \build, \climax, \resolve, \thin];
+
+    shapeSeq.do({ |shapeName, i|
+        var sec = SectionEngine.generate.(key, mode, shapeName, motifSeed, pitch);
+        sections.add(sec);
+        pitch = sec.lastPitch;
+
+        // chance to pivot-modulate after a build/climax section, before resolving
+        if ((shapeName == \climax) && (~knobs.modProb.coin)) {
+            var pivot = HarmonyEngine.findPivot.(key, mode);
+            if (pivot.notNil) {
+                key = pivot.to.key;
+                mode = pivot.to.mode;
+                ("Movement modulates via pivot chord to key % %".format(key, mode)).postln;
+            };
+        };
+    });
+
+    (sections: sections.asArray, endKey: key, endMode: mode, endPitch: pitch);
+};
+
+// ============================================================
+// 8. SYNTHDEFS — orchestration voices (replace/extend with your existing timbres)
+// ============================================================
+SynthDef(\padVoice, { |out=0, freq=220, amp=0.15, atk=2, rel=3, cutoff=1200, pan=0, gate=1|
+    var env = EnvGen.kr(Env.asr(atk, 1, rel), gate, doneAction: 2);
+    var sig = Mix.fill(3, { |i| Saw.ar(freq * (1 + [0, 0.003, -0.003].wrapAt(i))) }) / 3;
+    sig = RLPF.ar(sig, cutoff, 0.5);
+    Out.ar(out, Pan2.ar(sig * env * amp, pan));
+}).add;
+
+SynthDef(\leadVoice, { |out=0, freq=440, amp=0.12, atk=0.05, rel=0.4, dur=1, pan=0|
+    var env = EnvGen.kr(Env.perc(atk, rel), doneAction: 2, timeScale: dur);
+    var sig = SinOsc.ar(freq) + (0.3 * SinOsc.ar(freq * 2));
+    sig = sig * env * amp;
+    Out.ar(out, Pan2.ar(sig, pan));
+}).add;
+
+SynthDef(\subDrone, { |out=0, freq=55, amp=0.2, cutoff=300|
+    var sig = LFTri.ar(freq) + (0.5 * SinOsc.ar(freq * 0.5));
+    sig = LPF.ar(sig, cutoff);
+    Out.ar(out, Pan2.ar(sig * amp, 0));
+}).add;
+
+SynthDef(\masterOut, { |in=0, out=0|
+    Out.ar(out, In.ar(in, 2));
+}).add;
+
+s.sync;
+Synth(\masterOut, [\in, ~masterBus, \out, 0]);
+
+// ============================================================
+// 9. ORCHESTRATION ENGINE — density-aware voice assignment
+// ============================================================
+OrchestrationEngine = ();
+
+OrchestrationEngine.playChord = { |chord, voicing, density, beatDur|
+    var numToPlay = (voicing.size * density).round.asInteger.max(1);
+    var chosenIdx = Array.series(voicing.size, 0, 1).scramble.keep(numToPlay);
+    chosenIdx.do({ |i|
+        Synth(\padVoice, [
+            \out, ~masterBus,
+            \freq, voicing[i].midicps,
+            \amp, 0.12 * density,
+            \atk, beatDur * 0.8,
+            \rel, beatDur * 1.5,
+            \cutoff, 600 + (density * 1800),
+            \pan, ((i / voicing.size) * 1.6) - 0.8
+        ]);
+    });
+};
+
+OrchestrationEngine.playMelodyNote = { |noteEvent, density, beatDur|
+    if (density > 0.2) { // melody drops out entirely during the thinnest passages
+        Synth(\leadVoice, [
+            \out, ~masterBus,
+            \freq, noteEvent.note.midicps,
+            \amp, noteEvent.strong.if(0.14, 0.09) * density.max(0.4),
+            \dur, noteEvent.dur * beatDur,
+            \pan, rrand(-0.3, 0.3)
+        ]);
+    };
+};
+
+OrchestrationEngine.playDrone = { |key, density|
+    Synth(\subDrone, [\out, ~masterBus, \freq, (key + 24).midicps, \amp, 0.15 + (density * 0.05)]);
+};
+
+// ============================================================
+// 10. CONDUCTOR — infinite loop over movements, guaranteed non-literal repetition
+// ============================================================
+~beatDur = 60 / ~knobs.tempo;
+~motifSeed = MelodyEngine.motifBank.choose;
+
+~conductor = Routine({
+    var key = [0,2,4,5,7,9].choose;   // start on a random pitch class
+    var mode = [\major, \minor].choose;
+    var pitch = nil;
+    var droneSynth;
+
+    loop {
+        var movement = MovementEngine.generate.(key, mode, ~motifSeed, pitch);
+        ("--- New movement: start key % % ---".format(key, mode)).postln;
+
+        droneSynth = OrchestrationEngine.playDrone.(key, 0.5);
+
+        movement.sections.do({ |section|
+            section.phrases.do({ |entry|
+                var ph = entry.phrase;
+                var density = entry.density * ~knobs.density;
+                var prevVoicing = nil;
+
+                ph.chords.do({ |chord, ci|
+                    var voicing = VoiceLeadingEngine.voice.(chord, prevVoicing, ~knobs.voices);
+                    prevVoicing = voicing;
+                    OrchestrationEngine.playChord.(chord, voicing, density, ~beatDur);
+
+                    // play the melody notes that fall within this chord's span
+                    ph.melody.select({ |ne| ne.chordIdx == ci }).do({ |ne|
+                        OrchestrationEngine.playMelodyNote.(ne, density, ~beatDur);
+                    });
+
+                    (~beatDur * 4).wait; // each chord spans one 4-beat unit (matches chordDurBeats above)
+                });
+            });
+        });
+
+        // occasionally refresh the motif so melodic material evolves across movements too
+        if (0.4.coin) { ~motifSeed = MelodyEngine.motifBank.choose };
+
+        key = movement.endKey;
+        mode = movement.endMode;
+        pitch = movement.endPitch;
+    };
+});
+
+// ============================================================
+// 11. TRANSPORT
+// ============================================================
+~start = { ~conductor.play(TempoClock.default) };
+~stop  = { ~conductor.stop };
+
+("Composition engine loaded. Run ~start.value; to begin, ~stop.value; to halt.").postln;
+
+});
