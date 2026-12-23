@@ -61,9 +61,7 @@ figure{margin:10px 0}figcaption{font-size:14px;margin-top:6px}
 /* ---------- 2. 1771 LEDGER ---------- */
 [data-universe="ledger-1771"]{color:#2e2417;font:17.5px/1.65 Georgia,"Times New Roman",serif;
  background:#e8dcc0;background-image:radial-gradient(ellipse at 50% 0,#f6eed8 0,#e8dcc0 70%)}
-[data-universe="ledger-1771"] .wrap{max-width:720px;margin:0 auto;padding:34px 26px 56px 44px;background:
- linear-gradient(90deg,transparent 0 30px,rgba(154,58,44,.45) 30px 31px,transparent 31px 34px,rgba(154,58,44,.25) 34px 35px,transparent 35px),
- repeating-linear-gradient(#f4ecd7 0 31px,rgba(90,110,140,.18) 31px 32px);
+[data-universe="ledger-1771"] .wrap{max-width:720px;margin:0 auto;padding:34px 26px 56px 44px;background:#f4ecd7;
  box-shadow:0 0 0 1px #cbbd9c,0 10px 40px rgba(60,45,20,.25);min-height:100vh}
 [data-universe="ledger-1771"] a{color:#5a3312;text-decoration-color:#b08c5a;text-underline-offset:3px}
 [data-universe="ledger-1771"] .title{text-align:center;font-size:clamp(26px,6vw,38px);font-variant:small-caps;letter-spacing:.14em;font-weight:400;margin:6px 0 2px}
